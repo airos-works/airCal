@@ -55,14 +55,14 @@ view, and keep it in sync with the services you already use.
 <!-- airos-ci:latest-builds:start -->
 ## Latest builds
 
-Built automatically by air/OS CI from commit `53e1f78` on 2026-12-03 ([all files](https://github.com/airos-works/airCal/releases/tag/latest)).
+Built automatically by air/OS CI from commit `08b948e` on 2026-12-03 ([all files](https://github.com/airos-works/airCal/releases/tag/latest)).
 
 | Architecture | Package |
 |---|---|
 | arm64 | [aircal-1.0.0-8-arm64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-8-arm64.hpkg) |
 | x86_64 | [aircal-1.0.0-8-x86_64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-8-x86_64.hpkg) |
 
-Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3265-ge9f04cee30, arm64 hrev60207-3265-ge9f04cee30.
+Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3334-g0f7172b2e8, arm64 hrev60207-3355-gf91755bd03.
 <!-- airos-ci:latest-builds:end -->
 
 ## Accounts
