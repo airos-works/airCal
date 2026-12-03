@@ -137,23 +137,9 @@ private:
 	bool fCompleted;
 };
 
-class TouchTable : public mk::TableView {
+class PlannerList : public mk::TableView {
 public:
-	explicit TouchTable(const char* name) : TableView(name) {}
-
-	status_t Invoke(BMessage* message = nullptr) override
-	{
-		// BListView calls InvokeNotify when selection moves under a finger
-		// or an arrow key. Only a released tap or Enter activates a row.
-		if (InvokeKind() == B_CONTROL_MODIFIED)
-			return BListView::Invoke(message);
-		return TableView::Invoke(message);
-	}
-};
-
-class PlannerList : public TouchTable {
-public:
-	PlannerList() : TouchTable("plannerRows") {}
+	PlannerList() : TableView("plannerRows") {}
 
 	void Draw(BRect update) override
 	{
@@ -271,7 +257,7 @@ MobilePlanner::MobilePlanner(MainWindow* owner)
 	fDates = new DateNavigator(owner->CurrentDate(), false, 0, owner, kMsgGoToDate, true);
 	fList = new PlannerList();
 	fBody = new BGroupView("plannerBody", B_VERTICAL, 0);
-	fLists = new TouchTable("taskLists");
+	fLists = new mk::TableView("taskLists");
 	fListSidebar = mk::Scroll("taskListScroll", fLists);
 	fListSidebar->SetExplicitMaxSize(BSize(mk::TargetSize() * 6, B_SIZE_UNLIMITED));
 	fListSidebar->SetExplicitMinSize(BSize(mk::TargetSize() * 4, 0));

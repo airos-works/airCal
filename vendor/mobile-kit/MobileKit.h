@@ -3102,7 +3102,8 @@ public:
 	{
 		int32 index = CurrentSelection();
 		TableRow* row = RowAt(index);
-		if (message == NULL && row != NULL && row->Message() != NULL) {
+		if (message == NULL && InvokeKind() == B_CONTROL_INVOKED && row != NULL
+			&& row->Message() != NULL) {
 			_Send(row->Message(), index);
 			return B_OK;
 		}
