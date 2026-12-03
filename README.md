@@ -55,14 +55,14 @@ view, and keep it in sync with the services you already use.
 <!-- airos-ci:latest-builds:start -->
 ## Latest builds
 
-Built automatically by air/OS CI from commit `f03d67f` on 2026-12-03 ([all files](https://github.com/airos-works/airCal/releases/tag/latest)).
+Built automatically by air/OS CI from commit `53e1f78` on 2026-12-03 ([all files](https://github.com/airos-works/airCal/releases/tag/latest)).
 
 | Architecture | Package |
 |---|---|
-| arm64 | [aircal-1.0.0-7-arm64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-7-arm64.hpkg) |
-| x86_64 | [aircal-1.0.0-7-x86_64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-7-x86_64.hpkg) |
+| arm64 | [aircal-1.0.0-8-arm64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-8-arm64.hpkg) |
+| x86_64 | [aircal-1.0.0-8-x86_64.hpkg](https://github.com/airos-works/airCal/releases/download/latest/aircal-1.0.0-8-x86_64.hpkg) |
 
-Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3265-ge9f04cee30, arm64 hrev60207-3249-g24e1b948cc.
+Install with `pkgman install <file>`, or copy the file into `/boot/system/packages`. Haiku SDK: x86_64 hrev60207-3265-ge9f04cee30, arm64 hrev60207-3265-ge9f04cee30.
 <!-- airos-ci:latest-builds:end -->
 
 ## Accounts
