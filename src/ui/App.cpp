@@ -8,6 +8,7 @@
 #include "core/ICal.h"
 #include "net/CurlHttp.h"
 #include "platform/KeyStoreSecrets.h"
+#include "sync/SettingsSync.h"
 
 #include <nlohmann/json.hpp>
 
@@ -39,7 +40,8 @@ enum {
 	kMsgSaveNow = 'savn',
 	kMsgCheckAlarms = 'calm',
 	kMsgSyncStatusInternal = 'sysi',
-	kMsgScheduleSave = 'scsv'
+	kMsgScheduleSave = 'scsv',
+	kMsgSettingsSyncDone = 'ssdn'
 };
 
 
@@ -178,7 +180,10 @@ App::~App()
 	}
 	delete fSaveRunner;
 	delete fAlarmRunner;
-	fStore->Save();
+	// Only what changed: a settings sync run must leave the files alone
+	// (the server watches them).
+	if (fStore->IsDirty())
+		fStore->Save();
 }
 
 
@@ -199,6 +204,17 @@ App::CloudBase() const
 void
 App::ReadyToRun()
 {
+	if (fHeadless)
+		return;
+	StartInterface();
+}
+
+
+void
+App::StartInterface()
+{
+	if (fWindow != nullptr)
+		return;
 	fWindow = new MainWindow();
 	BMessenger window(fWindow);
 	fStore->SetChangeListener([window]() mutable {
@@ -237,8 +253,15 @@ App::ArgvReceived(int32 argc, char** argv)
 {
 	BMessage navigate(kMsgGoToDate);
 	bool hasNavigation = false;
+	bool settingsSync = false;
 	for (int32 i = 1; i < argc; i++) {
-		if (strcmp(argv[i], "--view") == 0 && i + 1 < argc) {
+		if ((strcmp(argv[i], "--settings-sync-export") == 0
+				|| strcmp(argv[i], "--settings-sync-import") == 0)
+			&& i + 1 < argc) {
+			bool import = strcmp(argv[i], "--settings-sync-import") == 0;
+			settingsSync = true;
+			RunSettingsSync(import, argv[++i]);
+		} else if (strcmp(argv[i], "--view") == 0 && i + 1 < argc) {
 			navigate.AddString("view", argv[++i]);
 			hasNavigation = true;
 		} else if (strcmp(argv[i], "--date") == 0 && i + 1 < argc) {
@@ -267,6 +290,10 @@ App::ArgvReceived(int32 argc, char** argv)
 				setenv("AIRCAL_START_DATE", date, 1);
 		}
 	}
+	// Started again by the user while a settings sync runs: show the
+	// window once it is done.
+	if (fHeadless && !settingsSync)
+		fShowWhenDone = true;
 	if (fWindow != nullptr && !fPendingImports.empty()) {
 		for (auto& path : fPendingImports) {
 			BMessage refs(B_REFS_RECEIVED);
@@ -282,8 +309,54 @@ App::ArgvReceived(int32 argc, char** argv)
 
 
 void
+App::RunSettingsSync(bool import, const std::string& directory)
+{
+	// Launched for this alone (no window yet): no window, and quit when done.
+	if (fWindow == nullptr)
+		fHeadless = true;
+
+	SettingsSync sync(*fStore, *fSecrets, fDataDirectory,
+		fSettingsRoot + "/airCal/google-client.json");
+	std::string error;
+	if (!import)
+		error = sync.Export(directory);
+	else {
+		// The server waits for airCal to quit before an import (its
+		// definition does not say runs_always), so this runs without a
+		// window. Should one come while the window is open, the sync
+		// thread stops while the accounts and calendars change under it.
+		bool running = fWindow != nullptr;
+		if (running && !fSync->Stop(10000)) {
+			error = "airCal is busy syncing: quit airCal, and the settings "
+				"come over then.";
+		} else {
+			bool changed = false;
+			error = sync.Import(directory, &changed);
+			if (changed) {
+				fStore->Save();
+				if (running)
+					fStore->Changed();
+			}
+			if (running) {
+				fSync->Start();
+				fSync->Request("", false, 500);
+			}
+		}
+	}
+	SettingsSync::WriteResult(directory, error);
+	if (!error.empty())
+		fprintf(stderr, "airCal: settings sync: %s\n", error.c_str());
+
+	if (fHeadless)
+		PostMessage(kMsgSettingsSyncDone);
+}
+
+
+void
 App::RefsReceived(BMessage* message)
 {
+	if (fHeadless)
+		fShowWhenDone = true;
 	entry_ref ref;
 	int imported = 0;
 	std::string calendarName;
@@ -356,6 +429,23 @@ App::MessageReceived(BMessage* message)
 			break;
 		case kMsgCheckAlarms:
 			CheckAlarms();
+			break;
+		case kMsgSettingsSyncDone:
+			if (!fHeadless || fWindow != nullptr)
+				break;
+			if (fShowWhenDone) {
+				fHeadless = false;
+				StartInterface();
+			} else
+				Quit();
+			break;
+		case B_SILENT_RELAUNCH:
+			// the user started airCal while it ran for a settings sync
+			if (fHeadless) {
+				fShowWhenDone = true;
+				break;
+			}
+			BApplication::MessageReceived(message);
 			break;
 		case kMsgScheduleSave:
 		{
@@ -432,7 +522,8 @@ App::QuitRequested()
 		fWindow->SaveState();
 		fWindow->Unlock();
 	}
-	fStore->Save();
+	if (fWindow != nullptr || fStore->IsDirty())
+		fStore->Save();
 	return BApplication::QuitRequested();
 }
 

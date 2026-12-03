@@ -1,0 +1,17 @@
+{
+	"id": "aircal",
+	"name": "airCal",
+	"description": "Your calendar and task accounts (Google, CalDAV, Todoist) with their sign-ins, which calendars show and their colours, airCal's preferences, and the events and tasks kept on this computer",
+	"signature": "application/x-vnd.airos-airCal",
+	"exporter": true,
+	"files": [
+		"airCal/accounts.json",
+		"airCal/calendars.json",
+		"airCal/preferences.json",
+		"airCal/events.json",
+		"airCal/tasks.json",
+		"airCal/google-client.json",
+		"airCal/credentials.json"
+	],
+	"present": [ "airCal/accounts.json" ]
+}

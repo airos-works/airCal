@@ -178,5 +178,7 @@ private:
 // JSON (de)serialization, shared with tests.
 std::string EventToJsonText(const Event& event);
 bool EventFromJsonText(const std::string& text, Event& event);
+std::string TaskToJsonText(const Task& task);
+bool TaskFromJsonText(const std::string& text, Task& task);
 
 }	// namespace aircal

@@ -47,7 +47,11 @@ public:
 	MainWindow* Window() const { return fWindow; }
 
 private:
+	void StartInterface();
 	void CheckAlarms();
+	// --settings-sync-export / --settings-sync-import DIR (air/OS settings
+	// sync): writes or merges the settings, then DIR/.result.
+	void RunSettingsSync(bool import, const std::string& directory);
 
 	std::unique_ptr<aircal::Store> fStore;
 	std::unique_ptr<aircal::Secrets> fSecrets;
@@ -61,6 +65,10 @@ private:
 	std::string fDataDirectory;
 	aircal::Instant fAlarmsCheckedUntil = 0;
 	std::vector<std::string> fPendingImports;
+	// Started only for settings sync: no window, quit when done (unless the
+	// user starts airCal meanwhile).
+	bool fHeadless = false;
+	bool fShowWhenDone = false;
 };
 
 App* TheApp();

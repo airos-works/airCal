@@ -101,6 +101,16 @@ home). For iCloud use `https://caldav.icloud.com` and an
 
 Passwords and tokens are kept in the air/OS keystore.
 
+### Settings sync
+With air/OS settings sync on (Cloud Storage preferences), your accounts with
+their sign-ins, your calendars' colours and visibility, the preferences and
+the events and tasks kept "On My Computer" come over to your other
+computers. airCal exports and merges them itself
+(`--settings-sync-export DIR`, `--settings-sync-import DIR`, see
+`src/sync/SettingsSync.h`); the package installs the definition
+`resources/settings_sync/aircal.json` as `data/settings_sync/aircal.json`.
+Settings that came while airCal was open are applied when it quits.
+
 ## Building
 
 On air/OS (needs `curl_devel`):

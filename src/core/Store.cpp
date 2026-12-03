@@ -413,7 +413,7 @@ Lower(const std::string& text)
 std::string
 EventToJsonText(const Event& event)
 {
-	return EventToJson(event).dump();
+	return EventToJson(event).dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
 
@@ -424,6 +424,24 @@ EventFromJsonText(const std::string& text, Event& event)
 	if (j.is_discarded() || !j.is_object())
 		return false;
 	event = EventFromJson(j);
+	return true;
+}
+
+
+std::string
+TaskToJsonText(const Task& task)
+{
+	return TaskToJson(task).dump(-1, ' ', false, json::error_handler_t::replace);
+}
+
+
+bool
+TaskFromJsonText(const std::string& text, Task& task)
+{
+	json j = json::parse(text, nullptr, false);
+	if (j.is_discarded() || !j.is_object())
+		return false;
+	task = TaskFromJson(j);
 	return true;
 }
 
