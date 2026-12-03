@@ -5,6 +5,8 @@
 
 #include "core/Editing.h"
 
+#include <SupportDefs.h>
+
 #include <string>
 
 class BWindow;
@@ -24,6 +26,29 @@ void OpenAccountsWindow();
 // Starts adding an account right away: "google", "caldav", "todoist".
 void OpenAddAccount(const std::string& type);
 void OpenSettingsWindow();
+
+// Changes one preference as the settings window does (saved, applied live).
+// value: the number of the choice (minutes for Alarm, 0/1 for switches);
+// calendar: the calendar id for Calendar and TaskList.
+enum class Setting {
+	WeekStart, DayStart, Duration, Alarm, Calendar, TaskList, SyncEvery,
+	Use24Hour, ShowTasks, ShowCompleted, Notifications
+};
+void ApplySetting(Setting setting, int32 value, const std::string& calendar = "");
+
+// Accounts, shared by the accounts window and the touch layout.
+namespace AccountKit {
+const char* TypeLabel(aircal::AccountType type);
+std::string SyncText(const aircal::Account& account);
+bool NeedsSignIn(const aircal::Account& account);
+// Show or hide a calendar; returns whether it is visible now.
+bool ToggleCalendar(const std::string& calendarId);
+void SetEnabled(const std::string& accountId, bool enabled);
+// Asks first; returns true when the account was removed.
+bool Remove(const std::string& accountId);
+// The sign-in sheet for a new account (reauthId empty) or an existing one.
+void OpenSignIn(aircal::AccountType type, const std::string& reauthId, BWindow* parent);
+}
 
 // Asks which occurrences a change applies to. Returns false when cancelled.
 // `deleting` changes the wording ("Delete" vs "Save").

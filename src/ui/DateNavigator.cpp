@@ -108,6 +108,36 @@ public:
 		fDown = -1;
 	}
 
+	// A finger swiped sideways (touch scrolling) turns to the next or the
+	// previous week or month, once per swipe.
+	void MessageReceived(BMessage* message) override
+	{
+		if (message->what != B_MOUSE_WHEEL_CHANGED) {
+			BView::MessageReceived(message);
+			return;
+		}
+		float pixels = 0;
+		bool touch = message->FindFloat("be:wheel_pixel_delta_x", &pixels) == B_OK;
+		int32 phase = message->GetInt32("be:wheel_phase", 0);
+		if (phase == 1)
+			fSwipe = 0, fSwiped = false;
+		if (!touch)
+			return;
+		if (!fSwiped) {
+			fSwipe += pixels;
+			if (fabsf(fSwipe) > Bounds().Width() / 6) {
+				fSwiped = true;
+				BMessage turn(fSwipe > 0 ? kNext : kPrevious);
+				fPage->MessageReceived(&turn);
+			}
+		}
+		if (phase == 3 || phase == 0) {
+			if (phase == 3)
+				fSwiped = false;
+			fSwipe = 0;
+		}
+	}
+
 	void KeyDown(const char* bytes, int32 count) override
 	{
 		int days;
@@ -131,6 +161,8 @@ public:
 private:
 	DateNavigator* fPage;
 	int fDown = -1;
+	float fSwipe = 0;
+	bool fSwiped = false;
 };
 
 DateNavigator::DateNavigator(const Date& date, bool month, int weekStart,

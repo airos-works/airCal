@@ -179,7 +179,7 @@ MainWindow::SetMobile(bool mobile)
 		} else
 			fPlanner->Show();
 		SetSizeLimits(0, 32768, 0, 32768);
-		fPlanner->ShowTasks(fMode == "tasks");
+		fPlanner->FollowViewMode(fMode);
 	} else {
 		fPlanner->Hide();
 		fDesktop->Show();
@@ -328,7 +328,7 @@ MainWindow::SetViewMode(const std::string& mode)
 	view->SetAnchor(fDate);
 	fHeader->SetMode(mode);
 	if (fMobile)
-		fPlanner->ShowTasks(mode == "tasks");
+		fPlanner->FollowViewMode(mode);
 	UpdateHeader();
 	if (!fMobile)
 		view->MakeFocus(true);
@@ -1263,6 +1263,8 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgAccountAdded:
 		case kMsgPrefsChanged:
 		{
+			if (fMobile && message->what == kMsgAccountAdded)
+				BMobileKit::ShowToast(this, "Account added");
 			bool use24;
 			{
 				std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
@@ -1279,10 +1281,16 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 		case kMsgShowAccounts:
-			OpenAccountsWindow();
+			if (fMobile)
+				fPlanner->OpenAccounts();
+			else
+				OpenAccountsWindow();
 			break;
 		case kMsgShowSettings:
-			OpenSettingsWindow();
+			if (fMobile)
+				fPlanner->OpenSettings();
+			else
+				OpenSettingsWindow();
 			break;
 		case 'adgo':
 			OpenAddAccount("google");
@@ -1362,6 +1370,8 @@ MainWindow::MessageReceived(BMessage* message)
 			be_app->PostMessage(B_ABOUT_REQUESTED);
 			break;
 		default:
+			if (fPlanner != nullptr && fPlanner->RouteToPage(message))
+				break;
 			BWindow::MessageReceived(message);
 	}
 }

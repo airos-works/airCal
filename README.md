@@ -23,12 +23,17 @@ view, and keep it in sync with the services you already use.
   tasks, and tasks shown in the calendar on their due date.
   In the task editor, click **Choose date…** to pick a day from the calendar.
   **Choose time…** adds an optional due time on lists that support it.
-- **Phone and tablet**. In air/OS Mobile, tap a day in the week strip to see
-  its agenda. Wider tablets show the month beside the agenda. Switch to
-  **Tasks** to add a task, open it for editing, or tap its circle to complete
-  it. On tablets, select a list in the sidebar to work on just that list.
-  The **Completed** filter lets you find and reopen finished tasks.
+- **Phone and tablet**. In air/OS Mobile, airCal becomes a touch planner:
+  Day, Week, Month and List views (with search), a week strip you can tap or
+  swipe, and Tasks with list filters. Tablets show the month beside the
+  agenda. **+** opens quick entry. **⋯** opens Calendars, Accounts and
+  Settings as touch pages. The editors and sign-in sheets fill the screen,
+  with finger-sized fields, action sheets for their choices and touch date
+  and time pickers. See [docs/mobile.md](docs/mobile.md).
   [Phone calendar](docs/screenshots/phone-calendar.png) ·
+  [Phone editor](docs/screenshots/phone-event-editor.png) ·
+  [Phone choices](docs/screenshots/phone-menu-sheet.png) ·
+  [Phone settings](docs/screenshots/phone-settings.png) ·
   [Tablet calendar](docs/screenshots/tablet-calendar.png) ·
   [Tablet tasks](docs/screenshots/tablet-tasks.png)
 - **Sync**

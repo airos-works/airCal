@@ -4,6 +4,7 @@
 
 #include "App.h"
 #include "Dialogs.h"
+#include "DuePicker.h"
 #include "Format.h"
 #include "MainWindow.h"
 #include "Messages.h"
@@ -22,6 +23,7 @@
 #include <Screen.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
+#include <SpaceLayoutItem.h>
 #include <StringView.h>
 #include <TextControl.h>
 #include <TextView.h>
@@ -251,20 +253,35 @@ BuildEditorForm(BWindow* window, BButton* remove, BButton* cancel, BButton* save
 {
 	bool mobile = MobileEditor();
 	BGroupView* fields = mobile ? new ScrollableForm() : new BGroupView(B_VERTICAL);
-	BGroupView* actions;
 	if (mobile) {
-		actions = new BMobileKit::MetalBar("editorActions", BMobileKit::B_MOBILE_BOTTOM_BAR);
-		for (auto* button : {remove, cancel, save})
-			BMobileKit::TouchTarget(button);
+		// iPhone style: Cancel, the title and Save in a bar at the top, which
+		// stays in reach above the keyboard; Delete ends the form. The bar's
+		// buttons send the editor's own messages; ShowItemEditor() copies the
+		// state of the (hidden) desktop buttons to them.
+		namespace mk = BMobileKit;
+		auto* bar = new mk::MetalBar("editorActions");
+		auto* barCancel = new mk::MetalButton("barCancel", "Cancel",
+			new BMessage(*cancel->Message()));
+		auto* barSave = new mk::MetalButton("barSave", "Save",
+			new BMessage(*save->Message()));
+		BLayoutBuilder::Group<>(bar).Add(barCancel)
+			.Add(new mk::TitleView("editorTitle", window->Title()), 1)
+			.Add(barSave);
+		auto* hidden = new BGroupView("desktopActions", B_HORIZONTAL);
+		BLayoutBuilder::Group<>(hidden).Add(cancel).Add(save).Add(remove);
 		fields->GroupLayout()->SetInsets(B_USE_WINDOW_SPACING);
 		auto* scroll = BMobileKit::Scroll("formScroll", fields);
 		scroll->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
-		BLayoutBuilder::Group<>(window, B_VERTICAL, 0).Add(scroll, 1).Add(actions);
-	} else {
-		actions = new BGroupView(B_HORIZONTAL);
-		BLayoutBuilder::Group<>(window, B_VERTICAL)
-			.SetInsets(B_USE_WINDOW_SPACING).Add(fields).Add(actions);
+		BLayoutBuilder::Group<>(window, B_VERTICAL, 0).Add(bar).Add(scroll, 1)
+			.Add(hidden);
+		hidden->Hide();
+		// Delete moves below the fields when the editor is shown.
+		remove->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+		return fields;
 	}
+	BGroupView* actions = new BGroupView(B_HORIZONTAL);
+	BLayoutBuilder::Group<>(window, B_VERTICAL)
+		.SetInsets(B_USE_WINDOW_SPACING).Add(fields).Add(actions);
 	BLayoutBuilder::Group<>(actions).Add(remove).AddGlue().Add(cancel).Add(save);
 	return fields;
 }
@@ -273,18 +290,39 @@ BuildEditorForm(BWindow* window, BButton* remove, BButton* cancel, BButton* save
 void
 ShowItemEditor(BWindow* window, float anchorX, float anchorY)
 {
-	PlaceWindow(window, anchorX, anchorY);
-	if (auto* fields = window->FindView("editorFields")) {
-		// Use the shell's work area, including when the system keyboard is up.
+	if (auto* fields = dynamic_cast<BGroupView*>(window->FindView("editorFields"))) {
+		// Mobile: Delete at the end of the form, then space, so the fields
+		// keep their size in a tall window.
+		if (BView* remove = window->FindView("delete")) {
+			remove->RemoveSelf();
+			fields->GroupLayout()->AddItem(BSpaceLayoutItem::CreateVerticalStrut(
+				BMobileKit::TargetSize() / 2));
+			fields->GroupLayout()->AddView(remove);
+		}
+		BGroupLayout* form = fields->GroupLayout();
+		for (int32 i = 0; i < form->CountItems(); i++)
+			form->SetItemWeight(i, 0);
+		form->AddItem(BSpaceLayoutItem::CreateGlue(), 1);
+		auto* save = dynamic_cast<BControl*>(window->FindView("save"));
+		auto* barSave = dynamic_cast<BControl*>(window->FindView("barSave"));
+		if (save != NULL && barSave != NULL)
+			barSave->SetEnabled(save->IsEnabled());
+		if (save != NULL && barSave != NULL && !save->IsEnabled()) {
+			// Read-only: only a way back.
+			barSave->Hide();
+			if (auto* cancel = dynamic_cast<BControl*>(window->FindView("barCancel")))
+				cancel->SetLabel("Done");
+		}
+		MobilizeControls(window);
+		// The shell fits the editor to its work area (above the keyboard).
+		window->SetSizeLimits(0, 32768, 0, 32768);
 		BRect area = MainBWindow()->Frame();
-		float width = std::min(area.Width() - 8, BMobileKit::TargetSize() * 12);
-		auto* actions = window->FindView("editorActions");
-		float natural = fields->GetLayout()->MinSize().height + actions->MinSize().height + 1;
-		float height = std::min(area.Height() - 36, natural);
-		window->ResizeTo(width, height);
-		window->CenterIn(area);
-		window->MoveOnScreen();
+		window->MoveTo(area.LeftTop());
+		window->ResizeTo(area.Width(), area.Height());
+		window->Show();
+		return;
 	}
+	PlaceWindow(window, anchorX, anchorY);
 	window->Show();
 }
 
@@ -589,6 +627,8 @@ using namespace DialogKit;
 enum {
 	kMsgAllDay = 'eald',
 	kMsgStartCommitted = 'estc',
+	kMsgPickedStartDate = 'epk0',	// touch pickers: + the field's index
+	kMsgPickedEndTime = 'epk3',
 	kMsgFieldCommitted = 'efcm',
 	kMsgFieldModified = 'efmd',
 	kMsgRepeat = 'erep',
@@ -659,6 +699,8 @@ private:
 	void CalendarChosen(const std::string& calendarId);
 	void RebuildAlarmMenu();
 	void ApplyReadOnly();
+	void OpenFieldPicker(int index);
+	void FieldPicked(int index, BMessage* choice);
 	void Save();
 	void Delete();
 	void Finish(const std::string& id, bool deleted);
@@ -750,7 +792,9 @@ EventEditorWindow::EventEditorWindow(const OccurrenceRef& ref,
 	UpdateJoin();
 	if (fReadOnly)
 		ApplyReadOnly();
-	else {
+	else if (fNew || !MobileEditor()) {
+		// On a phone an event opens for reading first: the keyboard only
+		// comes up when a field is tapped.
 		fTitle->MakeFocus(true);
 		fTitle->TextView()->SelectAll();
 	}
@@ -1094,7 +1138,57 @@ EventEditorWindow::DispatchMessage(BMessage* message, BHandler* target)
 			}
 		}
 	}
+	// In air/OS Mobile the date and time fields open the touch pickers.
+	if (message->what == B_MOUSE_DOWN && !fReadOnly && MobileEditor()) {
+		BTextControl* fields[] = {fStartDate, fStartTime, fEndDate, fEndTime};
+		for (int i = 0; i < 4; i++) {
+			if (target == fields[i] || target == fields[i]->TextView()) {
+				OpenFieldPicker(i);
+				return;
+			}
+		}
+	}
 	BWindow::DispatchMessage(message, target);
+}
+
+
+void
+EventEditorWindow::OpenFieldPicker(int index)
+{
+	BTextControl* fields[] = {fStartDate, fStartTime, fEndDate, fEndTime};
+	BTextControl* field = fields[index];
+	uint32 reply = kMsgPickedStartDate + index;
+	if (index % 2 == 0) {
+		Date date = Today();
+		Format::ParseDate(field->Text(), date);
+		int weekStart;
+		{
+			std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
+			weekStart = TheApp()->Store().Prefs().weekStart;
+		}
+		PickDueDate(this, date, weekStart, reply, index == 0 ? "Starts" : "Ends");
+	} else {
+		int hour = 9, minute = 0;
+		Format::ParseTime(field->Text(), hour, minute);
+		PickDueTime(this, hour, minute, reply, index == 1 ? "Start time" : "End time");
+	}
+}
+
+
+void
+EventEditorWindow::FieldPicked(int index, BMessage* choice)
+{
+	BTextControl* fields[] = {fStartDate, fStartTime, fEndDate, fEndTime};
+	if (index % 2 == 0) {
+		Date date;
+		if (!Date::FromIso(choice->GetString("date", ""), date))
+			return;
+		fields[index]->SetText(DateFieldText(date).c_str());
+	} else {
+		fields[index]->SetText(TimeFieldText(choice->GetInt32("hour", 0),
+			choice->GetInt32("minute", 0)).c_str());
+	}
+	PostMessage(index < 2 ? kMsgStartCommitted : kMsgFieldCommitted);
 }
 
 
@@ -1436,6 +1530,11 @@ EventEditorWindow::Finish(const std::string& id, bool deleted)
 void
 EventEditorWindow::MessageReceived(BMessage* message)
 {
+	if (message->what >= (uint32)kMsgPickedStartDate
+		&& message->what <= (uint32)kMsgPickedEndTime) {
+		FieldPicked(message->what - kMsgPickedStartDate, message);
+		return;
+	}
 	switch (message->what) {
 		case kMsgAllDay:
 			AllDayToggled();

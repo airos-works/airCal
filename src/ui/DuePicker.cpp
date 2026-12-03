@@ -33,6 +33,8 @@ public:
 
 	void Open(BWindow* owner, float width = B_SIZE_UNSET, float extraHeight = 0)
 	{
+		if (DialogKit::MobileEditor())
+			DialogKit::MobilizeControls(this);
 		Layout(true);
 		ResizeToPreferred();
 		if (width != B_SIZE_UNSET) {
@@ -247,8 +249,9 @@ private:
 
 class MobileDatePicker : public DuePicker {
 public:
-	MobileDatePicker(BWindow* owner, const Date& date, int weekStart, uint32 reply)
-		: DuePicker(owner, "Due date", reply)
+	MobileDatePicker(BWindow* owner, const Date& date, int weekStart, uint32 reply,
+		const char* title)
+		: DuePicker(owner, title, reply)
 	{
 		auto* page = new DateNavigator(date, true, weekStart, this, kPick);
 		BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
@@ -300,8 +303,8 @@ public:
 // retained when reopening a task, including values between five-minute marks.
 class MobileTimePicker : public DuePicker {
 public:
-	MobileTimePicker(BWindow* owner, int hour, int minute, uint32 reply)
-		: DuePicker(owner, "Due time", reply), f24Hour(Format::Use24Hour())
+	MobileTimePicker(BWindow* owner, int hour, int minute, uint32 reply, const char* title)
+		: DuePicker(owner, title, reply), f24Hour(Format::Use24Hour())
 	{
 		fHours = new BListView("hours");
 		fMinutes = new BListView("minutes");
@@ -383,24 +386,25 @@ private:
 }
 
 void
-PickDueDate(BWindow* editor, const Date& date, int weekStart, uint32 reply)
+PickDueDate(BWindow* editor, const Date& date, int weekStart, uint32 reply,
+	const char* title)
 {
 	if (!DialogKit::MobileEditor()) {
 		(new DesktopDatePicker(editor, date, weekStart, reply))->Open(editor);
 		return;
 	}
-	auto* picker = new MobileDatePicker(editor, date, weekStart, reply);
+	auto* picker = new MobileDatePicker(editor, date, weekStart, reply, title);
 	picker->Open(editor, mk::TargetSize() * 7,
 		6 * (mk::TargetSize() - 2 * be_plain_font->Size()));
 }
 
 void
-PickDueTime(BWindow* editor, int hour, int minute, uint32 reply)
+PickDueTime(BWindow* editor, int hour, int minute, uint32 reply, const char* title)
 {
 	if (!DialogKit::MobileEditor()) {
 		(new DesktopTimePicker(editor, hour, minute, reply))->Open(editor);
 		return;
 	}
-	auto* picker = new MobileTimePicker(editor, hour, minute, reply);
+	auto* picker = new MobileTimePicker(editor, hour, minute, reply, title);
 	picker->Open(editor, mk::TargetSize() * 5.5f, mk::TargetSize() * 2);
 }

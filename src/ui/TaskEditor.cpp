@@ -217,7 +217,8 @@ TaskEditorWindow::TaskEditorWindow(const Task& task, bool isNew,
 		fNotes->MakeEditable(false);
 		SetDefaultButton(fCancel);
 		fCancel->MakeFocus(true);
-	} else {
+	} else if (fNew || !MobileEditor()) {
+		// On a phone an existing task opens without the keyboard.
 		fTitle->MakeFocus(true);
 		fTitle->TextView()->SelectAll();
 	}

@@ -70,6 +70,17 @@ bool MobileEditor();
 BGroupView* BuildEditorForm(BWindow* window, BButton* remove, BButton* cancel, BButton* save);
 void ShowItemEditor(BWindow* window, float anchorX, float anchorY);
 
+// Touch presentation of a dialog window (MobileForms.cpp): finger-sized
+// fields and buttons, pop-up menus that open as action sheets.
+// MobilizeWindow also lets the shell fit the window to the screen (the
+// window keeps its form at the top itself).
+void MobilizeControls(BWindow* window);
+void MobilizeWindow(BWindow* window);
+// The items of a menu as a Mobile Kit action sheet over the window; the
+// chosen item is marked and invoked as if picked from the menu, which must
+// belong to a BMenuField of that window.
+void OpenMenuSheet(BWindow* window, BMenu* menu, const char* title);
+
 // One window per key ("event:<id>@<occurrence>", "task:<id>", ...).
 // Activate brings an open one forward and returns true.
 bool ActivateRegistered(const std::string& key);

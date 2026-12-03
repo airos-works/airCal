@@ -14,6 +14,8 @@
 #include <SeparatorView.h>
 #include <StringView.h>
 
+#include <map>
+
 using namespace aircal;
 using namespace DialogKit;
 
@@ -211,55 +213,35 @@ SettingsWindow::~SettingsWindow()
 void
 SettingsWindow::Apply(BMessage* message)
 {
-	Store& store = TheApp()->Store();
+	static const std::map<uint32, Setting> kSettings = {
+		{kMsgWeekStart, Setting::WeekStart}, {kMsgDayStart, Setting::DayStart},
+		{kMsgDuration, Setting::Duration}, {kMsgAlarm, Setting::Alarm},
+		{kMsgCalendar, Setting::Calendar}, {kMsgTaskList, Setting::TaskList},
+		{kMsgSyncEvery, Setting::SyncEvery}, {kMsgUse24Hour, Setting::Use24Hour},
+		{kMsgShowTasks, Setting::ShowTasks}, {kMsgShowCompleted, Setting::ShowCompleted},
+		{kMsgNotifications, Setting::Notifications}};
+	auto found = kSettings.find(message->what);
+	if (found == kSettings.end())
+		return;
 	int32 value = message->GetInt32("value", 0);
-	const char* calendar = message->GetString("calendar", "");
-	bool use24Hour;
-	{
-		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-		Preferences& prefs = store.Prefs();
-		switch (message->what) {
-			case kMsgWeekStart:
-				prefs.weekStart = value;
-				break;
-			case kMsgDayStart:
-				prefs.dayStartHour = value;
-				break;
-			case kMsgDuration:
-				prefs.defaultDuration = value;
-				break;
-			case kMsgAlarm:
-				prefs.defaultAlarm = message->GetInt32("minutes", -1);
-				break;
-			case kMsgCalendar:
-				prefs.defaultCalendar = calendar;
-				break;
-			case kMsgTaskList:
-				prefs.defaultTaskList = calendar;
-				break;
-			case kMsgSyncEvery:
-				prefs.syncMinutes = value;
-				break;
-			case kMsgUse24Hour:
-				prefs.use24Hour = fUse24Hour->Value() == B_CONTROL_ON;
-				break;
-			case kMsgShowTasks:
-				prefs.showTasksInCalendar = fShowTasks->Value() == B_CONTROL_ON;
-				break;
-			case kMsgShowCompleted:
-				prefs.showCompleted = fShowCompleted->Value() == B_CONTROL_ON;
-				break;
-			case kMsgNotifications:
-				prefs.notifications = fNotifications->Value() == B_CONTROL_ON;
-				break;
-		}
-		use24Hour = prefs.use24Hour;
+	switch (message->what) {
+		case kMsgAlarm:
+			value = message->GetInt32("minutes", -1);
+			break;
+		case kMsgUse24Hour:
+			value = fUse24Hour->Value() == B_CONTROL_ON;
+			break;
+		case kMsgShowTasks:
+			value = fShowTasks->Value() == B_CONTROL_ON;
+			break;
+		case kMsgShowCompleted:
+			value = fShowCompleted->Value() == B_CONTROL_ON;
+			break;
+		case kMsgNotifications:
+			value = fNotifications->Value() == B_CONTROL_ON;
+			break;
 	}
-	Format::SetUse24Hour(use24Hour);
-	store.Changed();
-	TheApp()->ScheduleSave();
-	BMessage changed(kMsgPrefsChanged);
-	PostToMain(&changed);
+	ApplySetting(found->second, value, message->GetString("calendar", ""));
 }
 
 
@@ -294,10 +276,46 @@ SettingsWindow::MessageReceived(BMessage* message)
 void
 OpenSettingsWindow()
 {
+	if (MobileEditor()) {
+		BMessage show(kMsgShowSettings);
+		PostToMain(&show);
+		return;
+	}
 	if (ActivateRegistered(kSettingsKey))
 		return;
 	SettingsWindow* window = new SettingsWindow();
 	Register(kSettingsKey, window);
 	PlaceWindow(window, -1, -1);
 	window->Show();
+}
+
+
+void
+ApplySetting(Setting setting, int32 value, const std::string& calendar)
+{
+	Store& store = TheApp()->Store();
+	bool use24Hour;
+	{
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		Preferences& prefs = store.Prefs();
+		switch (setting) {
+			case Setting::WeekStart: prefs.weekStart = value; break;
+			case Setting::DayStart: prefs.dayStartHour = value; break;
+			case Setting::Duration: prefs.defaultDuration = value; break;
+			case Setting::Alarm: prefs.defaultAlarm = value; break;
+			case Setting::Calendar: prefs.defaultCalendar = calendar; break;
+			case Setting::TaskList: prefs.defaultTaskList = calendar; break;
+			case Setting::SyncEvery: prefs.syncMinutes = value; break;
+			case Setting::Use24Hour: prefs.use24Hour = value != 0; break;
+			case Setting::ShowTasks: prefs.showTasksInCalendar = value != 0; break;
+			case Setting::ShowCompleted: prefs.showCompleted = value != 0; break;
+			case Setting::Notifications: prefs.notifications = value != 0; break;
+		}
+		use24Hour = prefs.use24Hour;
+	}
+	Format::SetUse24Hour(use24Hour);
+	store.Changed();
+	TheApp()->ScheduleSave();
+	BMessage changed(kMsgPrefsChanged);
+	PostToMain(&changed);
 }

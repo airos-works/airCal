@@ -18,6 +18,7 @@
 #include <CheckBox.h>
 #include <ControlLook.h>
 #include <LayoutBuilder.h>
+#include <MobileKit.h>
 #include <ListView.h>
 #include <MenuField.h>
 #include <MessageRunner.h>
@@ -340,6 +341,9 @@ protected:
 
 	std::string fKey;
 	std::string fReauthId;
+	// Subclasses build their form here; in air/OS Mobile it sits under a
+	// bar with the title, at the top of a window as large as the screen.
+	BGroupView* fForm = NULL;
 	InfoText* fStatus = NULL;
 	BButton* fCancel = NULL;
 
@@ -364,6 +368,13 @@ SignInWindow::SignInWindow(const char* title, const std::string& key,
 {
 	fStatus = new InfoText("status", "");
 	fCancel = new BButton("cancel", "Cancel", new BMessage(kMsgCancelSignIn));
+	fForm = new BGroupView("signInForm", B_VERTICAL, B_USE_DEFAULT_SPACING);
+	if (MobileEditor()) {
+		auto* bar = new BMobileKit::MetalBar("signInBar");
+		BLayoutBuilder::Group<>(bar).Add(new BMobileKit::TitleView("signInTitle", title), 1);
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(bar).Add(fForm, 0).AddGlue(1);
+	} else
+		BLayoutBuilder::Group<>(this, B_VERTICAL, 0).Add(fForm);
 }
 
 
@@ -377,6 +388,14 @@ SignInWindow::~SignInWindow()
 void
 SignInWindow::PlaceNear(BWindow* parent)
 {
+	if (MobileEditor()) {
+		// air/OS Mobile: the shell fits the sheet to the screen.
+		MobilizeWindow(this);
+		BRect area = MainBWindow()->Frame();
+		MoveTo(area.LeftTop());
+		ResizeTo(area.Width(), area.Height());
+		return;
+	}
 	ResizeToPreferred();
 	if (parent != NULL)
 		CenterIn(parent->Frame());
@@ -390,7 +409,7 @@ void
 SignInWindow::FitToContent()
 {
 	BLayout* layout = GetLayout();
-	if (layout == NULL)
+	if (layout == NULL || MobileEditor())
 		return;
 	float width = Bounds().Width();
 	float height = layout->PreferredSize().height;
@@ -595,7 +614,7 @@ GoogleSignInWindow::GoogleSignInWindow(const std::string& key,
 	fSignIn = new BButton("signIn", "Sign in with Google",
 		new BMessage(kMsgSignIn));
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
+	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.Add(intro)
 		.Add(fSetup)
@@ -804,7 +823,7 @@ CalDavSignInWindow::CalDavSignInWindow(const std::string& key,
 	fPresetNote = new InfoText("presetNote", "", true);
 	fSignIn = new BButton("signIn", "Sign In", new BMessage(kMsgSignIn));
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
+	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.AddGrid(B_USE_DEFAULT_SPACING, B_USE_SMALL_SPACING)
 			.AddMenuField(fPresetField, 0, 0)
@@ -1016,7 +1035,7 @@ TodoistSignInWindow::TodoistSignInWindow(const std::string& key,
 		"\xE2\x86\x92 Integrations \xE2\x86\x92 Developer \xE2\x86\x92 API "
 		"token", true);
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
+	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.Add(intro)
 		.AddGroup(B_HORIZONTAL)
@@ -1642,18 +1661,7 @@ AccountsWindow::BuildDetails(const std::string& accountId)
 void
 AccountsWindow::ToggleCalendar(const std::string& calendarId)
 {
-	Store& store = TheApp()->Store();
-	bool visible;
-	{
-		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-		Calendar* calendar = store.FindCalendar(calendarId);
-		if (calendar == NULL)
-			return;
-		calendar->visible = !calendar->visible;
-		visible = calendar->visible;
-	}
-	store.Changed();
-	TheApp()->ScheduleSave();
+	bool visible = AccountKit::ToggleCalendar(calendarId);
 
 	// Update the row in place (a rebuild would lose the scroll position).
 	for (int32 i = 0; fCalendars != NULL && i < fCalendars->CountItems(); i++) {
@@ -1670,21 +1678,7 @@ AccountsWindow::ToggleCalendar(const std::string& calendarId)
 void
 AccountsWindow::SetEnabled(bool enabled)
 {
-	std::string id = SelectedId();
-	Store& store = TheApp()->Store();
-	{
-		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-		Account* account = store.FindAccount(id);
-		if (account == NULL)
-			return;
-		account->enabled = enabled;
-		if (!enabled)
-			account->lastError.clear();
-	}
-	store.Changed();
-	TheApp()->ScheduleSave();
-	if (enabled)
-		TheApp()->Sync().Request(id, false);
+	AccountKit::SetEnabled(SelectedId(), enabled);
 	RefreshList();
 	RefreshDetails(false);
 }
@@ -1693,30 +1687,8 @@ AccountsWindow::SetEnabled(bool enabled)
 void
 AccountsWindow::RemoveAccount()
 {
-	std::string id = SelectedId();
-	std::string name;
-	{
-		Store& store = TheApp()->Store();
-		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-		Account* account = store.FindAccount(id);
-		if (account == NULL || account->type == AccountType::Local)
-			return;
-		name = account->name;
-	}
-	std::string text = "Remove the account \"" + name + "\"?\n\nIts calendars, "
-		"events and tasks are removed from airCal. Nothing is deleted on the "
-		"server.";
-	BAlert* alert = new BAlert("Remove Account", text.c_str(), "Cancel",
-		"Remove", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
-	alert->SetShortcut(0, B_ESCAPE);
-	if (alert->Go() != 1)
+	if (!AccountKit::Remove(SelectedId()))
 		return;
-
-	Store& store = TheApp()->Store();
-	TheApp()->Secrets().Remove("account:" + id);
-	store.RemoveAccount(id);
-	store.Changed();
-	TheApp()->ScheduleSave();
 	RefreshList();
 	RefreshDetails(true);
 }
@@ -1808,6 +1780,12 @@ AccountsWindow::MessageReceived(BMessage* message)
 void
 OpenAccountsWindow()
 {
+	if (MobileEditor()) {
+		// The touch layout shows accounts as a page of the main window.
+		BMessage show(kMsgShowAccounts);
+		PostToMain(&show);
+		return;
+	}
 	if (ActivateRegistered(kAccountsKey))
 		return;
 	AccountsWindow* window = new AccountsWindow();
@@ -1825,3 +1803,104 @@ OpenAddAccount(const std::string& type)
 		return;
 	OpenSignInWindow(accountType, "", DialogKit::MainBWindow());
 }
+
+
+namespace AccountKit {
+
+const char*
+TypeLabel(AccountType type)
+{
+	return ::TypeLabel(type);
+}
+
+
+std::string
+SyncText(const Account& account)
+{
+	return ::SyncText(account);
+}
+
+
+bool
+NeedsSignIn(const Account& account)
+{
+	return ::NeedsSignIn(account);
+}
+
+
+bool
+ToggleCalendar(const std::string& calendarId)
+{
+	Store& store = TheApp()->Store();
+	bool visible;
+	{
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		Calendar* calendar = store.FindCalendar(calendarId);
+		if (calendar == NULL)
+			return false;
+		calendar->visible = !calendar->visible;
+		visible = calendar->visible;
+	}
+	store.Changed();
+	TheApp()->ScheduleSave();
+	return visible;
+}
+
+
+void
+SetEnabled(const std::string& id, bool enabled)
+{
+	Store& store = TheApp()->Store();
+	{
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		Account* account = store.FindAccount(id);
+		if (account == NULL)
+			return;
+		account->enabled = enabled;
+		if (!enabled)
+			account->lastError.clear();
+	}
+	store.Changed();
+	TheApp()->ScheduleSave();
+	if (enabled)
+		TheApp()->Sync().Request(id, false);
+}
+
+
+bool
+Remove(const std::string& id)
+{
+	std::string name;
+	{
+		Store& store = TheApp()->Store();
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		Account* account = store.FindAccount(id);
+		if (account == NULL || account->type == AccountType::Local)
+			return false;
+		name = account->name;
+	}
+	std::string text = "Remove the account \"" + name + "\"?\n\nIts calendars, "
+		"events and tasks are removed from airCal. Nothing is deleted on the "
+		"server.";
+	BAlert* alert = new BAlert("Remove Account", text.c_str(), "Cancel",
+		"Remove", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	if (alert->Go() != 1)
+		return false;
+
+	Store& store = TheApp()->Store();
+	TheApp()->Secrets().Remove("account:" + id);
+	store.RemoveAccount(id);
+	store.Changed();
+	TheApp()->ScheduleSave();
+	return true;
+}
+
+
+void
+OpenSignIn(AccountType type, const std::string& reauthId, BWindow* parent)
+{
+	OpenSignInWindow(type, reauthId, parent);
+}
+
+}	// namespace AccountKit

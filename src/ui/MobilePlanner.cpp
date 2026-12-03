@@ -1,6 +1,8 @@
 #include "MobilePlanner.h"
 
 #include "App.h"
+#include "Dialogs.h"
+#include "MobilePages.h"
 #include "DateNavigator.h"
 #include "Drawing.h"
 #include "Format.h"
@@ -14,7 +16,13 @@ using namespace aircal;
 namespace mk = BMobileKit;
 
 namespace {
-enum { kPage = 'mpag', kFilter = 'mflt', kAdd = 'madd', kMore = 'mmor', kList = 'mlst' };
+enum {
+	kPage = 'mpag', kFilter = 'mflt', kAdd = 'madd', kMore = 'mmor', kList = 'mlst',
+	kMode = 'mmod', kFind = 'mfnd', kSearch = 'msrc', kPop = 'mpop',
+	kShowCalendars = 'mcls'
+};
+
+const char* kModeNames[] = {"day", "week", "month", "list"};
 
 void
 AddSection(mk::TableView* list, const std::string& title)
@@ -208,6 +216,35 @@ private:
 	std::string fPendingTask;
 };
 
+mk::TableRow*
+EventRow(const DisplayEvent& event, bool showDate = false)
+{
+	auto* edit = new BMessage(kMsgEditEvent);
+	edit->AddString("event", event.eventId.c_str());
+	edit->AddString("override", event.overrideId.c_str());
+	edit->AddInt64("original", event.originalStart);
+	edit->AddString("originalDate", event.originalDate.ToIso().c_str());
+	std::string detail = event.allDay ? "All day" : Format::TimeRange(event.start, event.end);
+	if (showDate)
+		detail = Format::RelativeDay(event.startDate) + " · " + detail;
+	if (!event.location.empty())
+		detail += " · " + event.location;
+	auto* row = new mk::TableRow(event.title.c_str(), detail.c_str(), edit);
+	row->SetGlyph(mk::B_GLYPH_CLOCK, Theme::FromHex(event.color));
+	row->SetAccessory(mk::B_ROW_CHEVRON);
+	return row;
+}
+
+
+std::string
+DayTitle(const Date& date)
+{
+	std::string relative = Format::RelativeDay(date);
+	std::string medium = Format::DateMedium(date);
+	return relative == medium ? medium : relative + " · " + medium;
+}
+
+
 std::string
 TaskDetail(const DisplayTask& task, bool showList)
 {
@@ -230,6 +267,7 @@ MobilePlanner::MobilePlanner(MainWindow* owner)
 	: BGroupView("mobilePlanner", B_VERTICAL, 0), fOwner(owner)
 {
 	SetFlags(Flags() | B_FRAME_EVENTS);
+	fRoot = new BGroupView("plannerRoot", B_VERTICAL, 0);
 	fDates = new DateNavigator(owner->CurrentDate(), false, 0, owner, kMsgGoToDate, true);
 	fList = new PlannerList();
 	fBody = new BGroupView("plannerBody", B_VERTICAL, 0);
@@ -237,102 +275,223 @@ MobilePlanner::MobilePlanner(MainWindow* owner)
 	fListSidebar = mk::Scroll("taskListScroll", fLists);
 	fListSidebar->SetExplicitMaxSize(BSize(mk::TargetSize() * 6, B_SIZE_UNLIMITED));
 	fListSidebar->SetExplicitMinSize(BSize(mk::TargetSize() * 4, 0));
-	BLayoutBuilder::Group<>(fBody).Add(fDates, 0).Add(fListSidebar, 0.5f)
-		.Add(mk::Scroll("plannerScroll", fList), 1);
-	fListSidebar->Hide();
 
-	fTaskHeader = new mk::MetalBar("tasksBar");
+	// Search sits over the list (List mode).
+	fSearchBar = new mk::MetalBar("searchBar");
+	fSearch = new mk::SearchField("search", "Search events and tasks", new BMessage(kSearch));
+	BLayoutBuilder::Group<>(fSearchBar).Add(fSearch, 1);
+	fListColumn = new BGroupView("listColumn", B_VERTICAL, 0);
+	BLayoutBuilder::Group<>(fListColumn).Add(fSearchBar)
+		.Add(mk::Scroll("plannerScroll", fList), 1);
+	BLayoutBuilder::Group<>(fBody).Add(fDates, 0).Add(fListSidebar, 0.5f)
+		.Add(fListColumn, 1);
+	fListSidebar->Hide();
+	fSearchBar->Hide();
+
+	// One bar at the top: Today, the modes and search for the calendar, or
+	// the open/completed filter for tasks. On a tablet it also takes the
+	// bottom bar's controls (more, the tabs and add).
+	fTopBar = new mk::MetalBar("plannerTopBar");
+	fToday = new mk::MetalButton("today", "Today", new BMessage(kMsgGoToday));
+	fModes = new mk::SegmentedControl("calendarModes", new BMessage(kMode));
+	for (const char* label : {"Day", "Week", "Month", "List"})
+		fModes->AddSegment(label);
+	fFind = new mk::MetalButton("find", NULL, new BMessage(kFind),
+		mk::B_PLAIN_BUTTON, mk::B_GLYPH_SEARCH);
+	fTaskTitle = new mk::TitleView("taskTitle", "Tasks");
 	fFilter = new mk::SegmentedControl("taskStatus", new BMessage(kFilter));
 	fFilter->AddSegment("Open");
 	fFilter->AddSegment("Completed");
-	BLayoutBuilder::Group<>(fTaskHeader).Add(new mk::TitleView("taskTitle", "Tasks"), 1)
-		.Add(fFilter);
+	auto makeMore = [] {
+		return new mk::MetalButton("more", NULL, new BMessage(kMore),
+			mk::B_ROUNDED_BUTTON, mk::B_GLYPH_MORE);
+	};
+	auto makeTabs = [] {
+		auto* tabs = new mk::SegmentedControl("plannerTabs", new BMessage(kPage));
+		tabs->AddSegment("Calendar");
+		tabs->AddSegment("Tasks");
+		return tabs;
+	};
+	auto makeAdd = [] {
+		return new mk::MetalButton("newItem", NULL, new BMessage(kAdd),
+			mk::B_ROUNDED_BUTTON, mk::B_GLYPH_ADD);
+	};
+	fTopMore = makeMore();
+	fTopTabs = makeTabs();
+	fTopAdd = makeAdd();
+	BLayoutBuilder::Group<>(fTopBar).Add(fTopMore).Add(fTopTabs).Add(fToday).AddGlue()
+		.Add(fModes).Add(fTaskTitle, 1).AddGlue().Add(fFilter).Add(fFind).Add(fTopAdd);
 
-	auto* bar = new mk::MetalBar("plannerBar", mk::B_MOBILE_BOTTOM_BAR);
-	fMore = new mk::MetalButton("more", NULL, new BMessage(kMore),
-		mk::B_ROUNDED_BUTTON, mk::B_GLYPH_MORE);
-	fMore->SetToolTip("Calendar actions");
-	fTabs = new mk::SegmentedControl("plannerTabs", new BMessage(kPage));
-	fTabs->AddSegment("Calendar");
-	fTabs->AddSegment("Tasks");
-	fAdd = new mk::MetalButton("newItem", NULL, new BMessage(kAdd),
-		mk::B_ROUNDED_BUTTON, mk::B_GLYPH_ADD);
-	BLayoutBuilder::Group<>(bar).Add(fMore).AddGlue().Add(fTabs).AddGlue().Add(fAdd);
-	BLayoutBuilder::Group<>(this).Add(fTaskHeader).Add(fBody, 1).Add(bar);
-	fTaskHeader->Hide();
+	fBottomBar = new mk::MetalBar("plannerBar", mk::B_MOBILE_BOTTOM_BAR);
+	fMore = makeMore();
+	fTabs = makeTabs();
+	fAdd = makeAdd();
+	BLayoutBuilder::Group<>(fBottomBar).Add(fMore).AddGlue().Add(fTabs).AddGlue().Add(fAdd);
+	BLayoutBuilder::Group<>(fRoot).Add(fTopBar).Add(fBody, 1).Add(fBottomBar);
+
+	fNav = new mk::NavigationView("plannerPages");
+	fNav->CardLayout()->AddView(fRoot);
+	fNav->CardLayout()->SetVisibleItem((int32)0);
+	BLayoutBuilder::Group<>(this).Add(fNav, 1);
 }
+
 
 void
 MobilePlanner::AttachedToWindow()
 {
 	BGroupView::AttachedToWindow();
-	for (BControl* control : std::initializer_list<BControl*>{fFilter, fTabs, fAdd, fMore})
+	for (BControl* control : std::initializer_list<BControl*>{fFilter, fTabs, fAdd, fMore,
+			fModes, fFind, fTopTabs, fTopAdd, fTopMore})
 		control->SetTarget(this);
+	fToday->SetTarget(fOwner);
+	fSearch->SetTarget(BMessenger(this));
 	fList->SetTarget(fOwner);
 	fLists->SetTarget(this);
 }
+
 
 void
 MobilePlanner::FrameResized(float width, float height)
 {
 	BGroupView::FrameResized(width, height);
-	bool tablet = width >= 15 * mk::TargetSize() && height >= 9 * mk::TargetSize();
-	if (tablet == fTablet)
+	// A portrait phone (720 pixels at the default font) is narrower than 17
+	// touch targets; a tablet in either orientation is wider.
+	bool tablet = width >= 17 * mk::TargetSize() && height >= 9 * mk::TargetSize();
+	if (tablet == fTablet && fLaidOut)
 		return;
 	fTablet = tablet;
-	fDates->SetMonthLayout(tablet);
-	auto* layout = fBody->GroupLayout();
-	layout->SetOrientation(tablet ? B_HORIZONTAL : B_VERTICAL);
-	layout->SetItemWeight(0, tablet ? 0.9f : 0);
-	if (fTasks) {
-		if (tablet)
-			fListSidebar->Show();
-		else
-			fListSidebar->Hide();
-	}
+	fLaidOut = true;
+	UpdateLayout();
 	if (!IsHidden())
 		Reload();
 }
 
+
+void
+MobilePlanner::UpdateLayout()
+{
+	auto* layout = fBody->GroupLayout();
+	layout->SetOrientation(fTablet ? B_HORIZONTAL : B_VERTICAL);
+	layout->SetItemWeight(0, fTablet ? 0.9f : 0);
+	fDates->SetMonthLayout(fTablet || fMode == kMonthMode);
+	auto setVisible = [](BView* view, bool visible) {
+		if (visible == view->IsHidden(view)) {
+			if (visible)
+				view->Show();
+			else
+				view->Hide();
+		}
+	};
+	for (BView* view : std::initializer_list<BView*>{fToday, fModes, fFind})
+		setVisible(view, !fTasks);
+	setVisible(fTaskTitle, fTasks);
+	setVisible(fFilter, fTasks);
+	for (BView* view : std::initializer_list<BView*>{fTopMore, fTopTabs, fTopAdd})
+		setVisible(view, fTablet);
+	setVisible(fBottomBar, !fTablet);
+	setVisible(fListSidebar, fTasks && fTablet);
+	setVisible(fDates, !fTasks && (fTablet || fMode != kListMode));
+	setVisible(fSearchBar, !fTasks && fMode == kListMode);
+	fFind->SetHighlighted(!fTasks && fMode == kListMode);
+	fModes->Select(fMode);
+	fTabs->Select(fTasks ? 1 : 0);
+	fTopTabs->Select(fTasks ? 1 : 0);
+}
+
+
+void
+MobilePlanner::FollowViewMode(const std::string& mode)
+{
+	if (fTellingOwner)
+		return;
+	if (mode == "tasks") {
+		ShowTasks(true);
+		return;
+	}
+	int calendarMode = mode == "day" ? kDayMode : mode == "week" ? kWeekMode : kMonthMode;
+	fTasks = false;
+	SetMode(calendarMode, false);
+}
+
+
 void
 MobilePlanner::ShowTasks(bool tasks)
 {
-	if (fTasks != tasks) {
-		fTasks = tasks;
-		if (fTablet) {
-			if (tasks)
-				fListSidebar->Show();
-			else
-				fListSidebar->Hide();
-		}
-		if (tasks) {
-			fDates->Hide();
-			fTaskHeader->Show();
-		} else {
-			fTaskHeader->Hide();
-			fDates->Show();
-		}
-	}
-	fTabs->Select(tasks ? 1 : 0);
-	fAdd->SetToolTip(tasks ? "New task" : "New event");
-	fAdd->SetEnabled(true);
+	fTasks = tasks;
+	UpdateLayout();
 	Reload(true);
 }
+
+
+void
+MobilePlanner::SetMode(int mode, bool tellOwner)
+{
+	fMode = mode;
+	fTasks = false;
+	if (tellOwner && mode != kListMode) {
+		// The desktop shows the same view after the shell quits.
+		fTellingOwner = true;
+		fOwner->SetViewMode(kModeNames[mode]);
+		fTellingOwner = false;
+	}
+	UpdateLayout();
+	Reload(true);
+}
+
 
 void
 MobilePlanner::Reload(bool resetScroll)
 {
+	if (MobilePage* page = TopPage())
+		page->Refresh();
 	float scroll = resetScroll ? 0 : fList->Bounds().top;
 	fList->RemoveRows();
+	fScrollTo = -1;
+	Date date = fOwner->CurrentDate();
 	fOwner->SetTitle(fTasks ? "airCal — Tasks"
-		: ("airCal — " + Format::DateMedium(fOwner->CurrentDate())).c_str());
+		: ("airCal — " + Format::DateMedium(date)).c_str());
+	fList->SetEmptyText("");
 	if (fTasks)
 		LoadTasks();
-	else
-		LoadAgenda();
+	else {
+		UpdateMarkers();
+		switch (fMode) {
+			case kDayMode:
+				LoadDay();
+				break;
+			case kWeekMode:
+			{
+				int weekStart;
+				{
+					std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
+					weekStart = TheApp()->Store().Prefs().weekStart;
+				}
+				Date first = date.AddDays(-((date.Weekday() - weekStart + 7) % 7));
+				LoadDays(first, first.AddDays(6), false);
+				break;
+			}
+			case kMonthMode:
+				if (fTablet)
+					LoadDays(Date(date.year, date.month, 1),
+						Date(date.year, date.month, 1).AddMonths(1).AddDays(-1), true);
+				else
+					LoadDay();
+				break;
+			case kListMode:
+				if (fSearchText.empty())
+					LoadDays(date, date.AddDays(59), true);
+				else
+					LoadSearch();
+				break;
+		}
+	}
+	// A list of several days opens at the chosen day.
+	if (resetScroll && fScrollTo > 0)
+		scroll = fList->ItemFrame(fScrollTo).top;
 	if (auto* bar = fList->ScrollBar(B_VERTICAL))
 		bar->SetValue(scroll);
 }
+
 
 Date
 MobilePlanner::Step(int direction) const
@@ -340,8 +499,40 @@ MobilePlanner::Step(int direction) const
 	Date date = fOwner->CurrentDate();
 	if (fTasks)
 		return date;
-	return fTablet ? date.AddMonths(direction) : date.AddDays(direction * 7);
+	if (fTablet || fMode == kMonthMode)
+		return date.AddMonths(direction);
+	if (fMode == kDayMode)
+		return date.AddDays(direction);
+	return date.AddDays(direction * 7);
 }
+
+
+void
+MobilePlanner::UpdateMarkers()
+{
+	Date date = fOwner->CurrentDate();
+	Store& store = TheApp()->Store();
+	Preferences prefs;
+	{
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		prefs = store.Prefs();
+	}
+	fDates->SetWeekStart(prefs.weekStart);
+	fDates->SetDate(date);
+	Date first = fDates->FirstDate(), last = first.AddDays(fDates->DayCount() - 1);
+	std::map<int64_t, uint32> markers;
+	for (const auto& event : store.EventsBetween(StartOfDay(first), StartOfDay(last.AddDays(1)))) {
+		int64_t end = std::min(last, event.endDate).DayNumber();
+		for (int64_t day = std::max(first, event.startDate).DayNumber(); day <= end; ++day)
+			markers.emplace(day, event.color);
+	}
+	if (prefs.showTasksInCalendar) {
+		for (const auto& task : store.TasksBetween(first, last, prefs.showCompleted))
+			markers.emplace(task.dueDate.DayNumber(), task.color);
+	}
+	fDates->SetMarkers(std::move(markers));
+}
+
 
 void
 MobilePlanner::LoadListSidebar()
@@ -354,10 +545,8 @@ MobilePlanner::LoadListSidebar()
 		choose->AddString("list", id.c_str());
 		auto* row = new mk::TableRow(name, NULL, choose);
 		row->SetGlyph(mk::B_GLYPH_FOLDER, color);
-		if (id == fSelectedList) {
+		if (id == fSelectedList)
 			row->SetAccessory(mk::B_ROW_CHECK);
-			fAdd->SetEnabled(writable);
-		}
 		fLists->AddItem(row);
 	};
 	std::vector<Calendar> lists;
@@ -378,6 +567,7 @@ MobilePlanner::LoadListSidebar()
 		addList(list.id, list.name.c_str(), Theme::FromHex(list.color), !list.readOnly);
 }
 
+
 void
 MobilePlanner::LoadTasks()
 {
@@ -386,8 +576,6 @@ MobilePlanner::LoadTasks()
 	Store& store = TheApp()->Store();
 	if (fTablet)
 		LoadListSidebar();
-	else
-		fAdd->SetEnabled(true);
 	auto tasks = store.TaskList(fTablet ? fSelectedList : "", completed);
 	std::string lastList;
 	for (const auto& task : tasks) {
@@ -401,8 +589,9 @@ MobilePlanner::LoadTasks()
 	}
 }
 
+
 void
-MobilePlanner::LoadAgenda()
+MobilePlanner::LoadDay()
 {
 	Date date = fOwner->CurrentDate();
 	Store& store = TheApp()->Store();
@@ -411,43 +600,22 @@ MobilePlanner::LoadAgenda()
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
 		prefs = store.Prefs();
 	}
-	fDates->SetDate(date);
-	fDates->SetWeekStart(prefs.weekStart);
-	Date first = fDates->FirstDate(), last = first.AddDays(fDates->DayCount() - 1);
-	auto events = store.EventsBetween(StartOfDay(first), StartOfDay(last.AddDays(1)));
-	std::map<int64_t, uint32> markers;
 	int eventCount = 0;
 	int taskCount = 0;
-	for (const auto& event : events) {
-		int64_t end = std::min(last, event.endDate).DayNumber();
-		for (int64_t day = std::max(first, event.startDate).DayNumber(); day <= end; ++day)
-			markers.emplace(day, event.color);
+	for (const auto& event : store.EventsBetween(StartOfDay(date), StartOfDay(date.AddDays(1)))) {
 		if (date < event.startDate || date > event.endDate)
 			continue;
 		++eventCount;
-		auto* edit = new BMessage(kMsgEditEvent);
-		edit->AddString("event", event.eventId.c_str());
-		edit->AddString("override", event.overrideId.c_str());
-		edit->AddInt64("original", event.originalStart);
-		edit->AddString("originalDate", event.originalDate.ToIso().c_str());
-		std::string detail = event.allDay ? "All day" : Format::TimeRange(event.start, event.end);
-		if (!event.location.empty())
-			detail += " · " + event.location;
-		auto* row = new mk::TableRow(event.title.c_str(), detail.c_str(), edit);
-		row->SetGlyph(mk::B_GLYPH_CLOCK, Theme::FromHex(event.color));
-		row->SetAccessory(mk::B_ROW_CHEVRON);
-		fList->AddItem(row);
+		fList->AddItem(EventRow(event));
 	}
 	if (prefs.showTasksInCalendar) {
-		for (const auto& task : store.TasksBetween(first, last, prefs.showCompleted)) {
-			markers.emplace(task.dueDate.DayNumber(), task.color);
+		for (const auto& task : store.TasksBetween(date, date, prefs.showCompleted)) {
 			if (task.dueDate == date) {
 				fList->AddItem(new TaskRow(task, TaskDetail(task, true)));
 				++taskCount;
 			}
 		}
 	}
-	fDates->SetMarkers(std::move(markers));
 	std::string summary;
 	if (eventCount != 0)
 		summary = std::to_string(eventCount) + (eventCount == 1 ? " event" : " events");
@@ -459,13 +627,173 @@ MobilePlanner::LoadAgenda()
 	fList->AddItem(new AgendaHeading(date, summary.empty() ? "Nothing scheduled" : summary), 0);
 }
 
+
+void
+MobilePlanner::LoadDays(const Date& first, const Date& last, bool skipEmpty)
+{
+	Store& store = TheApp()->Store();
+	Preferences prefs;
+	{
+		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
+		prefs = store.Prefs();
+	}
+	auto events = store.EventsBetween(StartOfDay(first), StartOfDay(last.AddDays(1)));
+	std::vector<DisplayTask> tasks;
+	if (prefs.showTasksInCalendar)
+		tasks = store.TasksBetween(first, last, prefs.showCompleted);
+	int shown = 0;
+	for (Date day = first; !(last < day); day = day.AddDays(1)) {
+		std::vector<mk::TableRow*> rows;
+		for (const auto& event : events) {
+			if (!(day < event.startDate) && !(day > event.endDate))
+				rows.push_back(EventRow(event));
+		}
+		for (const auto& task : tasks) {
+			if (task.dueDate == day)
+				rows.push_back(new TaskRow(task, TaskDetail(task, true)));
+		}
+		if (rows.empty() && skipEmpty)
+			continue;
+		std::string title = DayTitle(day);
+		if (rows.empty())
+			title += " — nothing scheduled";
+		if (day == fOwner->CurrentDate()
+			|| (fScrollTo < 0 && fOwner->CurrentDate() < day))
+			fScrollTo = fList->CountItems();
+		AddSection(fList, title);
+		for (auto* row : rows)
+			fList->AddItem(row);
+		shown += rows.size();
+	}
+	if (shown == 0 && skipEmpty)
+		fList->SetEmptyText("Nothing scheduled");
+}
+
+
+void
+MobilePlanner::LoadSearch()
+{
+	Store& store = TheApp()->Store();
+	auto events = store.Search(fSearchText, 80);
+	auto tasks = store.SearchTasks(fSearchText, 40);
+	fList->SetEmptyText("No results");
+	if (!events.empty()) {
+		AddSection(fList, "Events");
+		for (const auto& event : events)
+			fList->AddItem(EventRow(event, true));
+	}
+	if (!tasks.empty()) {
+		AddSection(fList, "Tasks");
+		for (const auto& task : tasks)
+			fList->AddItem(new TaskRow(task, TaskDetail(task, true)));
+	}
+}
+
+
+MobilePage*
+MobilePlanner::TopPage() const
+{
+	BCardLayout* layout = fNav->CardLayout();
+	int32 count = layout->CountItems();
+	if (count < 2)
+		return nullptr;
+	return dynamic_cast<MobilePage*>(layout->ItemAt(count - 1)->View());
+}
+
+
+void
+MobilePlanner::PushPage(MobilePage* page)
+{
+	if (page != nullptr)
+		fNav->Push(page);
+}
+
+
+void
+MobilePlanner::PopPage()
+{
+	Looper()->PostMessage(kPop, this);
+}
+
+
+void
+MobilePlanner::PopToRoot()
+{
+	while (fNav->Back()) {
+	}
+}
+
+
+void
+MobilePlanner::OpenAccounts()
+{
+	PopToRoot();
+	PushPage(NewAccountsPage(this, fTasks ? "Tasks" : "Calendar"));
+}
+
+
+void
+MobilePlanner::OpenSettings()
+{
+	PopToRoot();
+	PushPage(NewSettingsPage(this, fTasks ? "Tasks" : "Calendar"));
+}
+
+
+bool
+MobilePlanner::RouteToPage(BMessage* message)
+{
+	if (message->what == kShowCalendars) {
+		PushPage(NewCalendarsPage(this, fTasks ? "Tasks" : "Calendar"));
+		return true;
+	}
+	void* target = nullptr;
+	if (message->FindPointer("mobile:page", &target) != B_OK)
+		return false;
+	BCardLayout* layout = fNav->CardLayout();
+	for (int32 i = 1; i < layout->CountItems(); i++) {
+		if (layout->ItemAt(i)->View() == target) {
+			static_cast<BView*>(target)->MessageReceived(message);
+			break;
+		}
+	}
+	return true;
+}
+
+
 void
 MobilePlanner::MessageReceived(BMessage* message)
 {
+	const char* back = fTasks ? "Tasks" : "Calendar";
 	switch (message->what) {
 		case kPage:
-			ShowTasks(fTabs->Value() == 1);
+		{
+			auto* tabs = fTablet ? fTopTabs : fTabs;
+			if (tabs->Value() == 1)
+				fOwner->SetViewMode("tasks");
+			else if (fMode == kListMode)
+				ShowTasks(false);
+			else
+				fOwner->SetViewMode(kModeNames[fMode]);
 			break;
+		}
+		case kMode:
+			SetMode(fModes->Value(), true);
+			break;
+		case kFind:
+			if (fMode != kListMode)
+				SetMode(kListMode, false);
+			fSearch->TextView()->MakeFocus(true);
+			break;
+		case kSearch:
+		{
+			std::string text = message->GetString("text", "");
+			if (text != fSearchText) {
+				fSearchText = text;
+				Reload(true);
+			}
+			break;
+		}
 		case kList:
 			fSelectedList = message->GetString("list", "");
 			Reload(true);
@@ -473,21 +801,25 @@ MobilePlanner::MessageReceived(BMessage* message)
 		case kFilter:
 			Reload(true);
 			break;
-		case kAdd:
-		{
-			BMessage create(fTasks ? kMsgNewTask : kMsgNewEvent);
-			if (fTasks && fTablet)
-				create.AddString("list", fSelectedList.c_str());
-			fOwner->PostMessage(&create);
+		case kPop:
+			if (fNav->Back() && TopPage() == nullptr)
+				Reload();
 			break;
-		}
+		case kAdd:
+			PushPage(NewQuickEntryPage(this, back, fTasks));
+			break;
+		case kShowCalendars:
+			PushPage(NewCalendarsPage(this, back));
+			break;
 		case kMore:
 		{
 			auto* sheet = new mk::ActionSheet(fOwner, "airCal");
-			if (!fTasks)
-				sheet->AddAction("Go to Today", BMessage(kMsgGoToday));
-			sheet->AddAction("Sync now", BMessage(kMsgSyncNow));
-			sheet->AddAction("Accounts…", BMessage(kMsgShowAccounts));
+			sheet->AddActivity("Calendars", mk::B_GLYPH_CLOCK, BMessage(kShowCalendars));
+			sheet->AddActivity("Accounts", mk::B_GLYPH_GLOBE, BMessage(kMsgShowAccounts));
+			sheet->AddActivity("Settings", mk::B_GLYPH_MORE, BMessage(kMsgShowSettings));
+			sheet->AddActivity("Sync Now", mk::B_GLYPH_RELOAD, BMessage(kMsgSyncNow));
+			sheet->AddAction("Import Calendar File…", BMessage(kMsgImport));
+			sheet->AddAction("About airCal", BMessage(B_ABOUT_REQUESTED));
 			sheet->Open();
 			break;
 		}
