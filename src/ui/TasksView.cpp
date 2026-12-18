@@ -300,7 +300,7 @@ TaskBody::Draw(BRect update)
 				due += " " + Format::Time(task.dueTime);
 			bool overdue = !task.completed && (task.dueDate < today
 				|| (task.dueHasTime && task.dueTime < Now()));
-			SetHighColor(overdue ? Theme::Accent() : (task.dueDate == today
+			SetHighColor(overdue ? Theme::Failure() : (task.dueDate == today
 				? Theme::Priority(2) : Theme::SecondaryText()));
 			DrawString(due.c_str(), BPoint(lineX, y));
 			lineX += StringWidth(due.c_str()) + 6;
@@ -550,7 +550,7 @@ TasksView::Reload()
 		for (auto& task : tasks)
 			(task.dueDate < today ? overdue : due).push_back(task);
 		if (!overdue.empty()) {
-			section("Overdue", Theme::Accent());
+			section("Overdue", Theme::Failure());
 			for (auto& task : overdue)
 				add(task);
 		}
@@ -570,7 +570,7 @@ TasksView::Reload()
 				current = date;
 				first = false;
 				if (task.dueDate < today)
-					section("Overdue", Theme::Accent());
+					section("Overdue", Theme::Failure());
 				else
 					section(Format::RelativeDay(date) + (date == today || date
 						== today.AddDays(1) ? " · " + Format::DateMedium(date) : ""),
@@ -664,7 +664,7 @@ TasksView::MessageReceived(BMessage* message)
 			std::string calendarId;
 			{
 				std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "New Task");
+				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "New task");
 				Calendar* list = fFilter.compare(0, 5, "list:") == 0
 					? store.FindCalendar(fFilter.substr(5)) : nullptr;
 				if (list == nullptr || list->readOnly)

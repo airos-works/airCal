@@ -44,7 +44,7 @@ private:
 
 ScopeWindow::ScopeWindow(BWindow* parent, bool deleting)
 	:
-	BWindow(BRect(0, 0, 300, 160), deleting ? "Delete Event" : "Save Event",
+	BWindow(BRect(0, 0, 300, 160), deleting ? "Delete event" : "Save event",
 		B_MODAL_WINDOW_LOOK, parent != NULL ? B_MODAL_SUBSET_WINDOW_FEEL
 			: B_MODAL_APP_WINDOW_FEEL,
 		B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_NOT_CLOSABLE
@@ -61,13 +61,13 @@ ScopeWindow::ScopeWindow(BWindow* parent, bool deleting)
 		? "Delete only this occurrence, or the series?"
 		: "Save the changes for this occurrence only, or for the series?");
 
-	BButton* thisOne = new BButton("this", deleting ? "Delete This Event"
-		: "Save for This Event", new BMessage(kMsgThis));
+	BButton* thisOne = new BButton("this", deleting ? "Delete this event"
+		: "Save for this event", new BMessage(kMsgThis));
 	BButton* future = new BButton("future", deleting
-		? "Delete All Future Events" : "Save for Future Events",
+		? "Delete all future events" : "Save for future events",
 		new BMessage(kMsgFuture));
-	BButton* all = new BButton("all", deleting ? "Delete All Events"
-		: "Save for All Events", new BMessage(kMsgAll));
+	BButton* all = new BButton("all", deleting ? "Delete all events"
+		: "Save for all events", new BMessage(kMsgAll));
 	BButton* cancel = new BButton("cancel", "Cancel",
 		new BMessage(kMsgCancelScope));
 	for (BButton* button : {thisOne, future, all})

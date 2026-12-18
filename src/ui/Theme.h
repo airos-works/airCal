@@ -27,8 +27,9 @@ rgb_color Weekend();		// weekend column/cell tint
 rgb_color OtherMonth();		// month view days outside the month
 rgb_color Selection();		// selected day/cell
 rgb_color Hover();
-rgb_color Accent();			// Fantastical red: today, now line
+rgb_color Accent();			// the system's accent (control mark): today, now
 rgb_color AccentText();		// text on Accent
+rgb_color Failure();		// errors and overdue (B_FAILURE_COLOR)
 rgb_color Control();		// segmented control background
 rgb_color ControlSelected();
 rgb_color Separator();
@@ -48,5 +49,6 @@ rgb_color Priority(int priority);
 rgb_color Mix(rgb_color a, rgb_color b, float amount);	// amount of b
 rgb_color WithAlpha(rgb_color color, uint8 alpha);
 float Luminance(rgb_color color);
+float Contrast(rgb_color a, rgb_color b);	// WCAG ratio, 1 to 21
 
 }	// namespace Theme

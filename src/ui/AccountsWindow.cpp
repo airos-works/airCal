@@ -274,7 +274,8 @@ CommitAccount(AccountType type, const SignInResult& result,
 			id = NewId();
 	}
 
-	if (!result.credentials.Save(app->Secrets(), id))
+	Credentials credentials = result.credentials;
+	if (!credentials.Save(app->Secrets(), id))
 		throw SyncError("airCal could not store the sign-in credentials.");
 
 	{
@@ -581,7 +582,7 @@ private:
 GoogleSignInWindow::GoogleSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add Google Account" : "Sign In to Google",
+	SignInWindow(reauthId.empty() ? "Add Google account" : "Sign in to Google",
 		key, reauthId)
 {
 	InfoText* intro = new InfoText("intro", "airCal opens Google's sign-in "
@@ -595,7 +596,7 @@ GoogleSignInWindow::GoogleSignInWindow(const std::string& key,
 	fClientSecretField = new BTextControl("clientSecret", "Client secret:", "",
 		NULL);
 	fClientSecretField->TextView()->HideTyping(true);
-	fSaveClient = new BButton("saveClient", "Save Client",
+	fSaveClient = new BButton("saveClient", "Save client",
 		new BMessage(kMsgSaveClient));
 
 	fSetup = new BGroupView(B_VERTICAL, B_USE_SMALL_SPACING);
@@ -788,8 +789,8 @@ private:
 CalDavSignInWindow::CalDavSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add CalDAV Account"
-		: "Sign In to CalDAV", key, reauthId)
+	SignInWindow(reauthId.empty() ? "Add CalDAV account"
+		: "Sign in to CalDAV", key, reauthId)
 {
 	std::string server;
 	std::string user;
@@ -821,7 +822,7 @@ CalDavSignInWindow::CalDavSignInWindow(const std::string& key,
 	fPassword = new BTextControl("password", "Password:", "", NULL);
 	fPassword->TextView()->HideTyping(true);
 	fPresetNote = new InfoText("presetNote", "", true);
-	fSignIn = new BButton("signIn", "Sign In", new BMessage(kMsgSignIn));
+	fSignIn = new BButton("signIn", "Sign in", new BMessage(kMsgSignIn));
 
 	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
@@ -1019,8 +1020,8 @@ private:
 TodoistSignInWindow::TodoistSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add Todoist Account"
-		: "Sign In to Todoist", key, reauthId)
+	SignInWindow(reauthId.empty() ? "Add Todoist account"
+		: "Sign in to Todoist", key, reauthId)
 {
 	InfoText* intro = new InfoText("intro", "Sign in to Todoist in your web "
 		"browser, or connect with your personal API token.");
@@ -1385,7 +1386,7 @@ AccountsWindow::AccountsWindow()
 	listScroll->SetExplicitMinSize(BSize(230, 260));
 	listScroll->SetExplicitPreferredSize(BSize(250, 320));
 
-	BMenu* addMenu = new BMenu("Add Account");
+	BMenu* addMenu = new BMenu("Add account");
 	addMenu->SetRadioMode(false);
 	addMenu->SetLabelFromMarked(false);
 	addMenu->AddItem(new BMenuItem("Google" B_UTF8_ELLIPSIS,
@@ -1623,17 +1624,24 @@ AccountsWindow::BuildDetails(const std::string& accountId)
 		false, true);
 	listScroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, 140));
 
-	BButton* syncNow = new BButton("syncNow", "Sync Now",
+	BButton* syncNow = new BButton("syncNow", "Sync now",
 		new BMessage(kMsgSyncAccount));
 	syncNow->SetEnabled(account.enabled);
-	fSignInAgain = new BButton("signInAgain", "Sign In Again",
+	fSignInAgain = new BButton("signInAgain", "Sign in again",
 		new BMessage(kMsgSignInAgain));
-	BButton* remove = new BButton("remove", "Remove Account" B_UTF8_ELLIPSIS,
+	BButton* remove = new BButton("remove", "Remove account" B_UTF8_ELLIPSIS,
 		new BMessage(kMsgRemoveAccount));
 
 	BStringView* calendarsLabel = new BStringView("calendarsLabel",
 		calendars.empty() ? "No calendars or lists yet"
 			: "Calendars and lists (click to show or hide):");
+
+	// Labels report their text width as their maximum: let them fill the
+	// column instead (a fractional text width otherwise ends in "…").
+	for (BStringView* label : {name, type, fStatus, calendarsLabel}) {
+		label->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+		label->SetExplicitAlignment(BAlignment(B_ALIGN_LEFT, B_ALIGN_MIDDLE));
+	}
 
 	BLayoutBuilder::Group<>(view)
 		.Add(name)
@@ -1882,7 +1890,7 @@ Remove(const std::string& id)
 	std::string text = "Remove the account \"" + name + "\"?\n\nIts calendars, "
 		"events and tasks are removed from airCal. Nothing is deleted on the "
 		"server.";
-	BAlert* alert = new BAlert("Remove Account", text.c_str(), "Cancel",
+	BAlert* alert = new BAlert("Remove account", text.c_str(), "Cancel",
 		"Remove", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	if (alert->Go() != 1)

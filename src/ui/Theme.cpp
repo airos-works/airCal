@@ -2,6 +2,9 @@
 
 #include <dlfcn.h>
 
+#include <algorithm>
+#include <cmath>
+
 namespace Theme {
 
 namespace {
@@ -13,6 +16,8 @@ rgb_color sPanel;
 rgb_color sPanelText;
 rgb_color sControl;
 rgb_color sHighlight;
+rgb_color sMark;
+rgb_color sFailure;
 
 
 rgb_color
@@ -33,6 +38,28 @@ float
 Luminance(rgb_color c)
 {
 	return (0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue) / 255.0f;
+}
+
+
+static float
+Linear(uint8 value)
+{
+	float c = value / 255.0f;
+	return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+}
+
+
+// WCAG contrast ratio, 1 to 21.
+float
+Contrast(rgb_color a, rgb_color b)
+{
+	float la = 0.2126f * Linear(a.red) + 0.7152f * Linear(a.green)
+		+ 0.0722f * Linear(a.blue);
+	float lb = 0.2126f * Linear(b.red) + 0.7152f * Linear(b.green)
+		+ 0.0722f * Linear(b.blue);
+	if (la < lb)
+		std::swap(la, lb);
+	return (la + 0.05f) / (lb + 0.05f);
 }
 
 
@@ -66,6 +93,8 @@ Refresh()
 	sPanelText = ui_color(B_PANEL_TEXT_COLOR);
 	sControl = ui_color(B_CONTROL_BACKGROUND_COLOR);
 	sHighlight = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	sMark = ui_color(B_CONTROL_MARK_COLOR);
+	sFailure = ui_color(B_FAILURE_COLOR);
 
 	// air/OS's switch: ui_dark_mode() where the system has it (looked up at
 	// run time so the binary also runs on systems without it), otherwise
@@ -92,86 +121,77 @@ IsDark()
 rgb_color
 Background()
 {
-	if (sDark)
-		return Mix(sDocument, Make(0, 0, 0), 0.0f);
-	return Make(255, 255, 255);
+	return sDocument;
 }
 
 
 rgb_color
 Sidebar()
 {
-	return sDark ? Mix(sPanel, Make(0, 0, 0), 0.18f)
-		: Mix(sPanel, Make(255, 255, 255), 0.45f);
+	return sPanel;
 }
 
 
 rgb_color
 Header()
 {
-	return sDark ? Mix(sPanel, Make(0, 0, 0), 0.05f)
-		: Mix(sPanel, Make(255, 255, 255), 0.7f);
+	return sPanel;
 }
 
 
 rgb_color
 Text()
 {
-	return sDark ? Mix(sDocumentText, Make(255, 255, 255), 0.2f)
-		: Make(28, 28, 30);
+	return sDocumentText;
 }
 
 
 rgb_color
 SecondaryText()
 {
-	return sDark ? Make(170, 170, 176) : Make(110, 110, 115);
+	return Mix(sDocument, sDocumentText, 0.68f);
 }
 
 
 rgb_color
 TertiaryText()
 {
-	return sDark ? Make(130, 130, 136) : Make(150, 150, 155);
+	return Mix(sDocument, sDocumentText, 0.5f);
 }
 
 
 rgb_color
 GridLine()
 {
-	return sDark ? Mix(Background(), Make(255, 255, 255), 0.10f)
-		: Make(229, 229, 234);
+	return Mix(sDocument, sDocumentText, sDark ? 0.12f : 0.1f);
 }
 
 
 rgb_color
 GridLineStrong()
 {
-	return sDark ? Mix(Background(), Make(255, 255, 255), 0.18f)
-		: Make(205, 205, 212);
+	return Mix(sDocument, sDocumentText, sDark ? 0.2f : 0.18f);
 }
 
 
 rgb_color
 HalfHourLine()
 {
-	return sDark ? Mix(Background(), Make(255, 255, 255), 0.05f)
-		: Make(242, 242, 245);
+	return Mix(sDocument, sDocumentText, sDark ? 0.06f : 0.05f);
 }
 
 
 rgb_color
 Weekend()
 {
-	return sDark ? Mix(Background(), Make(255, 255, 255), 0.03f)
-		: Make(249, 249, 251);
+	return Mix(sDocument, sDocumentText, 0.025f);
 }
 
 
 rgb_color
 OtherMonth()
 {
-	return sDark ? Mix(Background(), Make(0, 0, 0), 0.25f) : Make(247, 247, 249);
+	return Mix(sDocument, sPanel, 0.5f);
 }
 
 
@@ -186,22 +206,29 @@ Selection()
 rgb_color
 Hover()
 {
-	return sDark ? Mix(Background(), Make(255, 255, 255), 0.06f)
-		: Make(244, 244, 247);
+	return Mix(sDocument, sDocumentText, 0.05f);
 }
 
 
 rgb_color
 Accent()
 {
-	return sDark ? Make(255, 85, 75) : Make(232, 62, 52);
+	// Light: dark mark on light paper; dark: light mark on dark paper. Keep
+	// at least 3:1 against the document (meaningful marks and large text).
+	rgb_color accent = sMark;
+	for (int i = 0; i < 6 && Contrast(accent, sDocument) < 3.0f; i++)
+		accent = Mix(accent, sDocumentText, 0.25f);
+	return accent;
 }
 
 
 rgb_color
 AccentText()
 {
-	return Make(255, 255, 255);
+	rgb_color accent = Accent();
+	rgb_color white = Make(255, 255, 255);
+	rgb_color black = Make(0, 0, 0);
+	return Contrast(white, accent) >= Contrast(black, accent) ? white : black;
 }
 
 
@@ -225,6 +252,16 @@ Separator()
 {
 	return sDark ? Mix(sPanel, Make(0, 0, 0), 0.35f)
 		: Mix(sPanel, Make(0, 0, 0), 0.14f);
+}
+
+
+rgb_color
+Failure()
+{
+	rgb_color failure = sFailure;
+	for (int i = 0; i < 6 && Contrast(failure, sDocument) < 3.0f; i++)
+		failure = Mix(failure, sDocumentText, 0.25f);
+	return failure;
 }
 
 

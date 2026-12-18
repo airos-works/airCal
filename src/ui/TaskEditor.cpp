@@ -181,7 +181,7 @@ private:
 TaskEditorWindow::TaskEditorWindow(const Task& task, bool isNew,
 	const std::string& key)
 	:
-	BWindow(BRect(0, 0, 340, 360), isNew ? "New Task" : "Task",
+	BWindow(BRect(0, 0, 340, 360), isNew ? "New task" : "Task",
 		B_FLOATING_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
 		B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE
 			| B_ASYNCHRONOUS_CONTROLS),
@@ -480,7 +480,7 @@ TaskEditorWindow::Save()
 		edited.created = Now();
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), fNew ? "New Task" : "Edit Task");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), fNew ? "New task" : "Edit task");
 		if (fNew && completed) {
 			edited.completed = true;
 			edited.completedAt = Now();
@@ -507,13 +507,13 @@ TaskEditorWindow::Delete()
 	std::string title = fTask.title.empty() ? "this task"
 		: "\"" + fTask.title + "\"";
 	std::string text = "Delete " + title + "?";
-	BAlert* alert = new BAlert("Delete Task", text.c_str(), "Cancel", "Delete",
+	BAlert* alert = new BAlert("Delete task", text.c_str(), "Cancel", "Delete",
 		NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	if (alert->Go() != 1)
 		return;
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete Task");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete task");
 		TheApp()->Store().DeleteTask(fTask.id);
 	}
 	TheApp()->RequestPush(fTask.calendarId);

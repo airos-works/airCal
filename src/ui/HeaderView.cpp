@@ -1,75 +1,358 @@
 #include "HeaderView.h"
 
 #include "Drawing.h"
+#include "HintField.h"
 #include "Messages.h"
+#include "SegmentedControl.h"
 #include "Theme.h"
 
-#include "HintField.h"
-
-#include <TextView.h>
+#include <Bitmap.h>
+#include <Button.h>
+#include <ControlLook.h>
+#include <LayoutBuilder.h>
+#include <SeparatorView.h>
+#include <StringView.h>
 #include <Window.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace {
 
-const float kHeight = 58;
 const char* kModeNames[] = {"Day", "Week", "Month", "Year", "Tasks"};
 const char* kModes[] = {"day", "week", "month", "year", "tasks"};
+const char* kModeTips[] = {"Day (Command-1)", "Week (Command-2)",
+	"Month (Command-3)", "Year (Command-4)", "Tasks (Command-5)"};
+
+enum {
+	kMsgHeaderMode = 'hdmd',
+	kMsgHeaderSync = 'hdsy'
+};
+
+}	// namespace
+
+
+enum Glyph { kGlyphNone, kGlyphSidebar, kGlyphPrevious, kGlyphNext,
+	kGlyphSync, kGlyphPlus };
+
+
+// A toolbar button whose glyph is drawn as vectors in Draw(), so that
+// app_server renders it at the screen's full density (a bitmap icon would
+// be drawn at the logical size and enlarged: soft at 150 or 175 percent).
+// The button itself (frame, background, hover, pressed, focus) is the
+// system's BButton.
+class GlyphButton : public BButton {
+public:
+	GlyphButton(const char* name, Glyph glyph, const char* label,
+		BMessage* message)
+		:
+		BButton(name, "", message),
+		fGlyph(glyph),
+		fText(label != nullptr ? label : "")
+	{
+		UpdateSize();
+	}
+
+	void SetGlyph(Glyph glyph) { fGlyph = glyph; Invalidate(); }
+	void SetInk(rgb_color ink, bool custom)
+	{
+		fInk = ink;
+		fCustomInk = custom;
+		Invalidate();
+	}
+	void SetRotation(float degrees) { fRotation = degrees; Invalidate(); }
+	void SetText(const char* text)
+	{
+		fText = text;
+		Invalidate();
+	}
+	// as wide as the widest of these labels
+	void ReserveWidthFor(const char* text)
+	{
+		fWidest = std::max(fWidest, StringWidth(text));
+		UpdateSize();
+	}
+
+	void Draw(BRect update) override
+	{
+		BButton::Draw(update);	// frame and background, no label
+
+		BRect bounds = Bounds();
+		float glyph = GlyphSize();
+		rgb_color ink = fCustomInk ? fInk : ui_color(B_CONTROL_TEXT_COLOR);
+		if (!IsEnabled())
+			ink = disable_color(ink, ViewColor());
+		float spacing = be_control_look->DefaultLabelSpacing();
+		float textWidth = fText.empty() ? 0 : StringWidth(fText.c_str());
+		float content = fGlyph == kGlyphNone ? textWidth
+			: glyph + (fText.empty() ? 0 : spacing + textWidth);
+		float x = floorf(bounds.left + (bounds.Width() - content) / 2);
+		if (fGlyph != kGlyphNone) {
+			BRect box(x, floorf(bounds.top + (bounds.Height() - glyph) / 2),
+				x + glyph, 0);
+			box.bottom = box.top + glyph;
+			DrawGlyph(box, ink);
+			x += glyph + spacing;
+		}
+		if (!fText.empty()) {
+			font_height height;
+			GetFontHeight(&height);
+			float baseline = floorf(bounds.top + (bounds.Height()
+				+ height.ascent - height.descent) / 2 + 0.5f);
+			SetHighColor(IsEnabled() ? ui_color(B_CONTROL_TEXT_COLOR)
+				: disable_color(ui_color(B_CONTROL_TEXT_COLOR), ViewColor()));
+			SetDrawingMode(B_OP_OVER);
+			DrawString(fText.c_str(), BPoint(x, baseline));
+		}
+	}
+
+private:
+	float GlyphSize() const
+	{
+		return roundf(BControlLook::ComposeIconSize(16).Width() + 1);
+	}
+
+	void UpdateSize()
+	{
+		// a button's height; square when it is only a glyph
+		BButton probe("probe", "Today", nullptr);
+		float width, height;
+		probe.GetPreferredSize(&width, &height);
+		float spacing = be_control_look->DefaultLabelSpacing();
+		float textWidth = std::max(fWidest,
+			fText.empty() ? 0.0f : be_plain_font->StringWidth(fText.c_str()));
+		float content = fGlyph == kGlyphNone ? textWidth
+			: GlyphSize() + (textWidth > 0 ? spacing + textWidth : 0);
+		float wanted = textWidth > 0 ? ceilf(content + 4 * spacing)
+			: height;
+		SetExplicitMinSize(BSize(wanted, height));
+		SetExplicitPreferredSize(BSize(wanted, height));
+		SetExplicitMaxSize(BSize(wanted, height));
+	}
+
+	void DrawGlyph(BRect box, rgb_color ink)
+	{
+		PushState();
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		SetHighColor(ink);
+		SetLineMode(B_ROUND_CAP, B_ROUND_JOIN);
+		float s = box.Width();
+		float pen = std::max(1.0f, roundf(s / 11 * 2) / 2);	// 1.5 at 16
+		SetPenSize(pen);
+		BPoint c((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+		switch (fGlyph) {
+			case kGlyphSidebar:
+			{
+				// a window with a sidebar pane: outline, divider, pane
+				BRect frame(c.x - s * 0.44f, c.y - s * 0.34f,
+					c.x + s * 0.44f, c.y + s * 0.34f);
+				SetPenSize(std::max(1.0f, pen * 0.8f));
+				StrokeRoundRect(frame, s * 0.1f, s * 0.1f);
+				float divider = frame.left + frame.Width() * 0.36f;
+				StrokeLine(BPoint(divider, frame.top), BPoint(divider,
+					frame.bottom));
+				rgb_color pane = ink;
+				pane.alpha = 70;
+				SetHighColor(pane);
+				FillRect(BRect(frame.left + 1, frame.top + 1, divider - 1,
+					frame.bottom - 1));
+				break;
+			}
+			case kGlyphPrevious:
+			case kGlyphNext:
+			{
+				float w = s * 0.2f, h = s * 0.36f;
+				float dir = fGlyph == kGlyphPrevious ? -1 : 1;
+				BPoint points[3] = {
+					BPoint(c.x - dir * w, c.y - h),
+					BPoint(c.x + dir * w, c.y),
+					BPoint(c.x - dir * w, c.y + h)};
+				StrokePolygon(points, 3, false);
+				break;
+			}
+			case kGlyphPlus:
+			{
+				float r = s * 0.36f;
+				StrokeLine(BPoint(c.x - r, c.y), BPoint(c.x + r, c.y));
+				StrokeLine(BPoint(c.x, c.y - r), BPoint(c.x, c.y + r));
+				break;
+			}
+			case kGlyphSync:
+			{
+				// a circular arrow: a 280 degree arc and a solid head
+				float r = s * 0.37f;
+				float start = 70 + fRotation;	// degrees, counterclockwise
+				float span = 280;
+				StrokeArc(c, r, r, start, span);
+				float end = (start + span) * M_PI / 180;
+				BPoint tip(c.x + r * cosf(end), c.y - r * sinf(end));
+				// tangent in the direction of travel (counterclockwise)
+				BPoint t(-sinf(end), -cosf(end));
+				BPoint n(cosf(end), -sinf(end));
+				float head = s * 0.34f;
+				BPoint a(tip.x + t.x * head * 0.65f, tip.y + t.y * head * 0.65f);
+				BPoint back(tip.x - t.x * head * 0.35f, tip.y - t.y * head * 0.35f);
+				BPoint b(back.x + n.x * head * 0.5f, back.y + n.y * head * 0.5f);
+				BPoint d(back.x - n.x * head * 0.5f, back.y - n.y * head * 0.5f);
+				FillTriangle(a, b, d);
+				break;
+			}
+			case kGlyphNone:
+				break;
+		}
+		PopState();
+	}
+
+	Glyph fGlyph;
+	std::string fText;
+	float fWidest = 0;
+	rgb_color fInk = {0, 0, 0, 255};
+	bool fCustomInk = false;
+	float fRotation = 0;
+};
+
+
+namespace {
+
+GlyphButton*
+ToolButton(const char* name, Glyph glyph, const char* label, uint32 what,
+	const char* tip)
+{
+	GlyphButton* button = new GlyphButton(name, glyph, label,
+		what != 0 ? new BMessage(what) : nullptr);
+	button->SetToolTip(tip);
+	return button;
+}
 
 }	// namespace
 
 
 HeaderView::HeaderView()
 	:
-	BView("header", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE | B_FRAME_EVENTS | B_PULSE_NEEDED)
+	BGroupView("header", B_VERTICAL, 0)
 {
-	SetViewColor(B_TRANSPARENT_COLOR);
+	SetFlags(Flags() | B_PULSE_NEEDED);
+	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+
+	fSidebarButton = ToolButton("sidebar", kGlyphSidebar, nullptr, kMsgToggleSidebar,
+		"Show or hide the sidebar (Option-Command-S)");
+	fSidebarButton->SetFlat(true);
+
+	fTitle = new BStringView("title", "");
+	BFont title(be_bold_font);
+	title.SetSize(ceilf(be_plain_font->Size() * 1.5f));
+	fTitle->SetFont(&title);
+	fTitle->SetTruncation(B_TRUNCATE_END);
+	fTitle->SetExplicitMinSize(BSize(be_plain_font->StringWidth("December"),
+		B_SIZE_UNSET));
+	fTitle->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+
+	fPrevious = ToolButton("previous", kGlyphPrevious, nullptr, kMsgGoPrevious,
+		"Previous (Command-Left arrow)");
+	fToday = new BButton("today", "Today", new BMessage(kMsgGoToday));
+	fToday->SetToolTip(
+		"Go to today (Command-T)");
+	fNext = ToolButton("next", kGlyphNext, nullptr, kMsgGoNext,
+		"Next (Command-Right arrow)");
+
+	std::vector<std::string> names(std::begin(kModeNames), std::end(kModeNames));
+	fModes = new SegmentedControl("view", names, new BMessage(kMsgHeaderMode));
+	for (int i = 0; i < 5; i++)
+		fModes->SetLabelToolTip(i, kModeTips[i]);
+
+	fSync = ToolButton("sync", kGlyphSync, nullptr, kMsgHeaderSync,
+		"Sync now (Command-R)");
+	fSync->SetFlat(true);
+
 	fSearch = new HintField("search", "Search", new BMessage(kMsgSearchChanged),
 		new BMessage(kMsgSearchChanged), HintField::kSearch);
-	AddChild(fSearch);
-	for (auto& part : fParts)
-		part = BRect();
+	float em = be_plain_font->StringWidth("M");
+	fSearch->SetExplicitMinSize(BSize(ceilf(em * 7), B_SIZE_UNSET));
+	fSearch->SetExplicitPreferredSize(BSize(ceilf(em * 11), B_SIZE_UNSET));
+	fSearch->SetExplicitMaxSize(BSize(ceilf(em * 16), B_SIZE_UNSET));
+
+	fAdd = ToolButton("new", kGlyphPlus, "New event", kMsgNewEvent,
+		"New event (Command-N)");
+	// as wide as its longest label, so switching views does not move it
+	fAdd->ReserveWidthFor("New task");
+
+	BLayoutBuilder::Group<>(this)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_SMALL_INSETS,
+				B_USE_WINDOW_INSETS, B_USE_SMALL_INSETS)
+			.Add(fSidebarButton)
+			.AddStrut(be_control_look->DefaultItemSpacing() / 2)
+			.Add(fTitle, 1.0f)
+			.AddGroup(B_HORIZONTAL, 0)
+				.Add(fPrevious)
+				.Add(fToday)
+				.Add(fNext)
+			.End()
+			.AddStrut(be_control_look->DefaultItemSpacing())
+			.Add(fModes)
+			.AddStrut(be_control_look->DefaultItemSpacing())
+			.Add(fSync)
+			.Add(fSearch)
+			.Add(fAdd)
+		.End()
+		.Add(new BSeparatorView(B_HORIZONTAL, B_PLAIN_BORDER));
+
+	UpdateIcons();
+}
+
+
+HeaderView::~HeaderView()
+{
 }
 
 
 void
 HeaderView::AttachedToWindow()
 {
-	BView::AttachedToWindow();
+	BGroupView::AttachedToWindow();
+	fModes->SetTarget(this);
+	fSync->SetTarget(this);
 	fSearch->SetTarget(BMessenger(this));
-	Layout();
 }
 
 
-BSize
-HeaderView::MinSize()
+void
+HeaderView::UpdateIcons()
 {
-	return BSize(600, kHeight);
+	// the glyphs take the control text color as they draw; only sync has
+	// one of its own (failure, when a sign-in needs attention)
+	for (GlyphButton* button : {fSidebarButton, fPrevious, fNext, fAdd})
+		button->Invalidate();
+	UpdateSyncIcon();
 }
 
 
-BSize
-HeaderView::PreferredSize()
+void
+HeaderView::UpdateSyncIcon()
 {
-	return BSize(900, kHeight);
+	bool failed = fSyncError && !fSyncRunning;
+	fSync->SetInk(Theme::Failure(), failed);
+	fSync->SetRotation(fSyncRunning ? fSyncAngle : 0);
 }
 
 
-BSize
-HeaderView::MaxSize()
+void
+HeaderView::ColorsChanged()
 {
-	return BSize(B_SIZE_UNLIMITED, kHeight);
+	UpdateIcons();
+	Invalidate();
 }
 
 
 void
 HeaderView::SetTitle(const std::string& bold, const std::string& light)
 {
-	fBold = bold;
-	fLight = light;
-	Invalidate();
+	std::string text = bold;
+	if (!light.empty())
+		text += " " + light;
+	fTitle->SetText(text.c_str());
 }
 
 
@@ -77,20 +360,43 @@ void
 HeaderView::SetMode(const std::string& mode)
 {
 	fMode = mode;
-	Invalidate();
+	for (int i = 0; i < 5; i++) {
+		if (mode == kModes[i])
+			fModes->SetSelected(i);
+	}
+	// Tasks have no dates to page through.
+	bool dated = mode != "tasks";
+	for (BButton* button : {(BButton*)fPrevious, fToday, (BButton*)fNext}) {
+		if (dated && button->IsHidden(this))
+			button->Show();
+		else if (!dated && !button->IsHidden(this))
+			button->Hide();
+	}
+	fAdd->SetText(dated ? "New event" : "New task");
+	fAdd->SetMessage(new BMessage(dated ? kMsgNewEvent : kMsgNewTask));
+	fAdd->SetToolTip(dated ? "New event (Command-N)"
+		: "New task (Shift-Command-N)");
 }
 
 
 void
 HeaderView::SetSync(bool running, bool error, const std::string& tip)
 {
+	bool changed = running != fSyncRunning || error != fSyncError;
 	fSyncRunning = running;
 	fSyncError = error;
-	SetToolTip((const char*)nullptr);
-	Invalidate(fParts[kSync]);
+	std::string text = tip;
+	if (text.empty())
+		text = "Sync now (Command-R)";
+	else if (!running && !error)
+		text += "\nClick to sync now (Command-R).";
+	else if (error && !running)
+		text += "\nClick to open Accounts.";
+	fSync->SetToolTip(text.c_str());
 	if (Window() != nullptr)
 		Window()->SetPulseRate(running ? 50000 : 500000);
-	fTip = tip;
+	if (changed)
+		UpdateSyncIcon();
 }
 
 
@@ -110,268 +416,32 @@ HeaderView::ClearSearch()
 
 
 void
-HeaderView::FrameResized(float width, float height)
-{
-	Layout();
-	Invalidate();
-}
-
-
-void
-HeaderView::Layout()
-{
-	BRect bounds = Bounds();
-	BFont font(be_plain_font);
-	float pillHeight = 28;
-	float top = floorf((bounds.Height() - pillHeight) / 2);
-	float right = bounds.right - 14;
-
-	// [+] at the far right, then search, then the view switcher.
-	fParts[kAdd] = BRect(right - 30, top, right, top + pillHeight);
-	right = fParts[kAdd].left - 10;
-	float searchWidth = std::min(220.0f, std::max(120.0f, bounds.Width() * 0.18f));
-	fSearch->ResizeTo(searchWidth, fSearch->PreferredSize().height);
-	fSearch->MoveTo(right - searchWidth, floorf((bounds.Height()
-		- fSearch->Bounds().Height()) / 2));
-	right = right - searchWidth - 14;
-	float segment = 0;
-	for (const char* name : kModeNames)
-		segment = std::max(segment, StringWidth(name) + 22);
-	float switcherLeft = right - segment * 5;
-	for (int i = 0; i < 5; i++) {
-		fParts[kDay + i] = BRect(switcherLeft + i * segment, top,
-			switcherLeft + (i + 1) * segment - 1, top + pillHeight);
-	}
-	right = switcherLeft - 14;
-	fParts[kSync] = BRect(right - 26, top + 1, right, top + pillHeight - 1);
-
-	// Left: sidebar toggle, title (drawn), then < Today >.
-	fParts[kSidebar] = BRect(12, top, 40, top + pillHeight);
-	BFont title(be_bold_font);
-	title.SetSize(font.Size() * 2.0f);
-	float titleWidth = title.StringWidth(fBold.c_str());
-	BFont light(be_plain_font);
-	light.SetSize(font.Size() * 2.0f);
-	titleWidth += light.StringWidth((" " + fLight).c_str());
-	float navLeft = std::max(52 + titleWidth + 18, 300.0f);
-	if (navLeft + 140 > fParts[kSync].left)
-		navLeft = fParts[kSync].left - 140;
-	fParts[kPrevious] = BRect(navLeft, top, navLeft + 28, top + pillHeight);
-	float todayWidth = StringWidth("Today") + 20;
-	fParts[kToday] = BRect(fParts[kPrevious].right + 2, top,
-		fParts[kPrevious].right + 2 + todayWidth, top + pillHeight);
-	fParts[kNext] = BRect(fParts[kToday].right + 2, top, fParts[kToday].right + 30,
-		top + pillHeight);
-	if (fMode == "tasks") {
-		// Tasks have no dates to page through.
-		fParts[kPrevious] = fParts[kToday] = fParts[kNext] = BRect();
-	}
-}
-
-
-void
-HeaderView::Draw(BRect update)
-{
-	Layout();
-	BRect bounds = Bounds();
-	SetHighColor(Theme::Header());
-	FillRect(bounds);
-	SetHighColor(Theme::Separator());
-	StrokeLine(BPoint(0, bounds.bottom), BPoint(bounds.right, bounds.bottom));
-
-	BFont font(be_plain_font);
-	SetDrawingMode(B_OP_ALPHA);
-
-	// Sidebar toggle.
-	if (fHover == kSidebar)
-		Drawing::FillRound(this, fParts[kSidebar], 6, Theme::Control());
-	Drawing::DrawSidebarIcon(this, fParts[kSidebar].InsetByCopy(4, 4),
-		Theme::SecondaryText());
-
-	// "November 2026"
-	BFont title(be_bold_font);
-	title.SetSize(font.Size() * 2.0f);
-	SetFont(&title);
-	float baseline = Drawing::Baseline(title, bounds) + 1;
-	SetHighColor(Theme::Text());
-	float x = 52;
-	float limit = fMode == "tasks" ? fParts[kSync].left : fParts[kPrevious].left;
-	float available = limit - 12 - x;
-	std::string bold = Drawing::Fit(this, fBold, available);
-	DrawString(bold.c_str(), BPoint(x, baseline));
-	x += StringWidth(bold.c_str());
-	BFont light(be_plain_font);
-	light.SetSize(font.Size() * 2.0f);
-	SetFont(&light);
-	// The light part (the year) is shown whole or not at all.
-	if (!fLight.empty() && StringWidth((" " + fLight).c_str()) <= limit - 12 - x) {
-		SetHighColor(Theme::Accent());
-		std::string text = " " + fLight;
-		DrawString(text.c_str(), BPoint(x, baseline));
-	}
-	SetFont(&font);
-
-	// < Today >
-	if (fMode == "tasks")
-		goto afterNavigation;
-	{
-	BRect nav(fParts[kPrevious].left, fParts[kPrevious].top, fParts[kNext].right,
-		fParts[kNext].bottom);
-	Drawing::FillRound(this, nav, 7, Theme::Control());
-	for (int part : {kPrevious, kToday, kNext}) {
-		if (fPressed == part || fHover == part) {
-			Drawing::FillRound(this, fParts[part], 7, fPressed == part
-				? Theme::Mix(Theme::Control(), Theme::Text(), 0.15f)
-				: Theme::Mix(Theme::Control(), Theme::Text(), 0.06f));
-		}
-	}
-	Drawing::DrawChevron(this, fParts[kPrevious], true, Theme::Text());
-	Drawing::DrawChevron(this, fParts[kNext], false, Theme::Text());
-	SetHighColor(Theme::Text());
-	DrawString("Today", BPoint(fParts[kToday].left + 10,
-		Drawing::Baseline(font, fParts[kToday])));
-	}
-afterNavigation:
-
-	// Sync state.
-	rgb_color syncColor = fSyncError ? Theme::Accent() : Theme::SecondaryText();
-	if (fHover == kSync)
-		Drawing::FillRound(this, fParts[kSync], 6, Theme::Control());
-	Drawing::DrawSync(this, fParts[kSync].InsetByCopy(3, 3), syncColor,
-		fSyncRunning ? fSyncAngle : 0);
-	if (fSyncError && !fSyncRunning) {
-		Drawing::FillCircle(this, BPoint(fParts[kSync].right - 4, fParts[kSync].top + 5),
-			3.5f, Theme::Accent());
-	}
-
-	// Day | Week | Month | Year | Tasks
-	BRect switcher(fParts[kDay].left, fParts[kDay].top, fParts[kTasks].right,
-		fParts[kTasks].bottom);
-	Drawing::FillRound(this, switcher, 7, Theme::Control());
-	for (int i = 0; i < 5; i++) {
-		BRect part = fParts[kDay + i];
-		bool selected = fMode == kModes[i];
-		if (selected) {
-			BRect inner = part.InsetByCopy(2, 2);
-			Drawing::FillRound(this, inner, 6, Theme::ControlSelected());
-			if (!Theme::IsDark())
-				Drawing::StrokeRound(this, inner, 6, Theme::WithAlpha(Theme::Separator(), 120));
-		} else if (fHover == kDay + i)
-			Drawing::FillRound(this, part.InsetByCopy(2, 2), 6,
-				Theme::Mix(Theme::Control(), Theme::Text(), 0.05f));
-		SetHighColor(selected ? Theme::Text() : Theme::SecondaryText());
-		BFont& use = font;
-		SetFont(selected ? be_bold_font : &use);
-		if (selected) {
-			BFont boldFont(be_bold_font);
-			boldFont.SetSize(font.Size());
-			SetFont(&boldFont);
-		}
-		float width = StringWidth(kModeNames[i]);
-		DrawString(kModeNames[i], BPoint(part.left + (part.Width() - width) / 2,
-			Drawing::Baseline(font, part)));
-		SetFont(&font);
-		if (i > 0 && !selected && fMode != kModes[i - 1]) {
-			SetHighColor(Theme::WithAlpha(Theme::Separator(), 140));
-			StrokeLine(BPoint(part.left, part.top + 8), BPoint(part.left, part.bottom - 8));
-		}
-	}
-
-	// +
-	Drawing::FillRound(this, fParts[kAdd], 7, fPressed == kAdd
-		? Theme::Mix(Theme::Accent(), Theme::Text(), 0.2f) : Theme::Accent());
-	Drawing::DrawPlus(this, fParts[kAdd], Theme::AccentText(), 2.0f);
-	SetDrawingMode(B_OP_COPY);
-}
-
-
-int
-HeaderView::PartAt(BPoint where) const
-{
-	for (int i = 0; i < kPartCount; i++) {
-		if (fParts[i].IsValid() && fParts[i].Contains(where))
-			return i;
-	}
-	return kNone;
-}
-
-
-void
-HeaderView::MouseDown(BPoint where)
-{
-	fPressed = PartAt(where);
-	if (fPressed != kNone) {
-		SetMouseEventMask(B_POINTER_EVENTS, B_LOCK_WINDOW_FOCUS);
-		Invalidate();
-	}
-}
-
-
-void
-HeaderView::MouseUp(BPoint where)
-{
-	int part = PartAt(where);
-	int pressed = fPressed;
-	fPressed = kNone;
-	Invalidate();
-	if (part != pressed || part == kNone)
-		return;
-	switch (part) {
-		case kSidebar:
-			Window()->PostMessage(kMsgToggleSidebar);
-			break;
-		case kPrevious:
-			Window()->PostMessage(kMsgGoPrevious);
-			break;
-		case kToday:
-			Window()->PostMessage(kMsgGoToday);
-			break;
-		case kNext:
-			Window()->PostMessage(kMsgGoNext);
-			break;
-		case kSync:
-			Window()->PostMessage(fSyncError ? kMsgShowAccounts : kMsgSyncNow);
-			break;
-		case kAdd:
-			Window()->PostMessage(fMode == "tasks" ? kMsgNewTask : kMsgNewEvent);
-			break;
-		default:
-			if (part >= kDay && part <= kTasks) {
-				BMessage message(kMsgSetView);
-				message.AddString("view", kModes[part - kDay]);
-				Window()->PostMessage(&message);
-			}
-	}
-}
-
-
-void
-HeaderView::MouseMoved(BPoint where, uint32 transit, const BMessage* drag)
-{
-	int hover = transit == B_EXITED_VIEW ? kNone : PartAt(where);
-	if (hover != fHover) {
-		fHover = hover;
-		Invalidate();
-		if (hover == kSync)
-			SetToolTip(fTip.c_str());
-		else if (hover == kAdd)
-			SetToolTip(fMode == "tasks" ? "New Task" : "New Event");
-		else
-			SetToolTip((const char*)nullptr);
-	}
-}
-
-
-void
 HeaderView::MessageReceived(BMessage* message)
 {
-	if (message->what == kMsgSearchChanged) {
-		BMessage forward(kMsgSearchChanged);
-		forward.AddString("text", fSearch->Text());
-		Window()->PostMessage(&forward);
-		return;
+	switch (message->what) {
+		case kMsgSearchChanged:
+		{
+			BMessage forward(kMsgSearchChanged);
+			forward.AddString("text", fSearch->Text());
+			Window()->PostMessage(&forward);
+			return;
+		}
+		case kMsgHeaderMode:
+		{
+			int32 index = message->GetInt32("index", -1);
+			if (index < 0 || index >= 5)
+				return;
+			BMessage forward(kMsgSetView);
+			forward.AddString("view", kModes[index]);
+			Window()->PostMessage(&forward);
+			return;
+		}
+		case kMsgHeaderSync:
+			Window()->PostMessage(fSyncError && !fSyncRunning ? kMsgShowAccounts
+				: kMsgSyncNow);
+			return;
 	}
-	BView::MessageReceived(message);
+	BGroupView::MessageReceived(message);
 }
 
 
@@ -383,5 +453,5 @@ HeaderView::Pulse()
 	fSyncAngle -= 18;
 	if (fSyncAngle < -360)
 		fSyncAngle += 360;
-	Invalidate(fParts[kSync]);
+	UpdateSyncIcon();
 }

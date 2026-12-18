@@ -1,5 +1,7 @@
 #include "HintField.h"
 
+#include <ControlLook.h>
+
 #include "Drawing.h"
 #include "Theme.h"
 
@@ -215,11 +217,10 @@ HintField::LayoutText()
 void
 HintField::FocusChanged()
 {
-	rgb_color background = Theme::IsDark()
-		? Theme::Mix(Theme::Sidebar(), Theme::Text(), 0.08f) : Theme::Background();
+	rgb_color background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
 	fTextView->SetViewColor(background);
 	fTextView->SetLowColor(background);
-	rgb_color text = Theme::Text();
+	rgb_color text = ui_color(B_DOCUMENT_TEXT_COLOR);
 	fTextView->SetFontAndColor(nullptr, 0, &text);
 	fTextView->Invalidate();
 	Invalidate();
@@ -230,29 +231,31 @@ void
 HintField::Draw(BRect update)
 {
 	// Follow palette changes (light/dark switch) without a focus change.
-	rgb_color wanted = Theme::IsDark()
-		? Theme::Mix(Theme::Sidebar(), Theme::Text(), 0.08f) : Theme::Background();
-	if (fTextView->ViewColor() != wanted)
+	if (fTextView->ViewColor() != ui_color(B_DOCUMENT_BACKGROUND_COLOR))
 		FocusChanged();
 	BRect bounds = Bounds();
-	SetHighColor(Parent() != nullptr ? Parent()->ViewColor() : Theme::Sidebar());
-	if (Parent() != nullptr && Parent()->ViewColor() == B_TRANSPARENT_COLOR)
-		SetHighColor(Theme::Sidebar());
+	rgb_color surround = Parent() != nullptr
+		&& Parent()->ViewColor() != B_TRANSPARENT_COLOR
+		? Parent()->ViewColor() : ui_color(B_PANEL_BACKGROUND_COLOR);
+	SetHighColor(surround);
 	FillRect(bounds);
+
+	// The system's text field: its border and focus ring, document paper.
+	bool focused = fTextView->IsFocus() && Window() != nullptr
+		&& Window()->IsActive();
+	BRect frame = bounds;
+	be_control_look->DrawTextControlBorder(this, frame, update, surround,
+		focused ? BControlLook::B_FOCUSED : 0);
+	SetHighColor(ui_color(B_DOCUMENT_BACKGROUND_COLOR));
+	FillRect(frame);
+
 	SetDrawingMode(B_OP_ALPHA);
-	BRect frame = bounds.InsetByCopy(1, 1);
-	rgb_color background = Theme::IsDark()
-		? Theme::Mix(Theme::Sidebar(), Theme::Text(), 0.08f) : Theme::Background();
-	Drawing::FillRound(this, frame, 7, background);
-	bool focused = fTextView->IsFocus() && Window() != nullptr && Window()->IsActive();
-	Drawing::StrokeRound(this, frame, 7, focused ? Theme::Highlight()
-		: Theme::Separator(), focused ? 1.6f : 1.0f);
 	if (fGlyph == kSearch) {
 		Drawing::DrawSearch(this, BRect(8, bounds.Height() / 2 - 8, 24,
 			bounds.Height() / 2 + 8), Theme::TertiaryText());
 	} else if (fGlyph == kPlus) {
 		Drawing::DrawPlus(this, BRect(7, bounds.Height() / 2 - 8, 23,
-			bounds.Height() / 2 + 8), Theme::Accent(), 1.8f);
+			bounds.Height() / 2 + 8), Theme::SecondaryText(), 1.8f);
 	}
 	SetDrawingMode(B_OP_COPY);
 }

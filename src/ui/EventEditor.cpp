@@ -57,12 +57,12 @@ struct RepeatChoice {
 
 const RepeatChoice kRepeatChoices[] = {
 	{RepeatPreset::None, "Never"},
-	{RepeatPreset::Daily, "Every Day"},
-	{RepeatPreset::Weekdays, "Every Weekday"},
-	{RepeatPreset::Weekly, "Every Week"},
-	{RepeatPreset::Biweekly, "Every 2 Weeks"},
-	{RepeatPreset::Monthly, "Every Month"},
-	{RepeatPreset::Yearly, "Every Year"}
+	{RepeatPreset::Daily, "Every day"},
+	{RepeatPreset::Weekdays, "Every weekday"},
+	{RepeatPreset::Weekly, "Every week"},
+	{RepeatPreset::Biweekly, "Every 2 weeks"},
+	{RepeatPreset::Monthly, "Every month"},
+	{RepeatPreset::Yearly, "Every year"}
 };
 
 
@@ -753,7 +753,7 @@ private:
 EventEditorWindow::EventEditorWindow(const OccurrenceRef& ref,
 	const Event& event, bool isNew, const std::string& key)
 	:
-	BWindow(BRect(0, 0, 360, 400), isNew ? "New Event" : "Event",
+	BWindow(BRect(0, 0, 360, 400), isNew ? "New event" : "Event",
 		B_FLOATING_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
 		B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE
 			| B_ASYNCHRONOUS_CONTROLS),
@@ -1455,7 +1455,7 @@ EventEditorWindow::Save()
 		// Ends before Finish(): Quit() leaves the thread without running
 		// destructors, which would keep the store locked.
 		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(),
-			fNew ? "New Event" : "Edit Event");
+			fNew ? "New event" : "Edit event");
 		if (!fNew && fRecurring && ruleChanged && rule.empty()
 			&& scope == EditScope::Future) {
 			// "Never" from here on: end the series and keep this one on its own.
@@ -1498,14 +1498,14 @@ EventEditorWindow::Delete()
 		std::string title = fEvent.title.empty() ? "this event"
 			: "\"" + fEvent.title + "\"";
 		std::string text = "Delete " + title + "?";
-		BAlert* alert = new BAlert("Delete Event", text.c_str(), "Cancel",
+		BAlert* alert = new BAlert("Delete event", text.c_str(), "Cancel",
 			"Delete", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 		alert->SetShortcut(0, B_ESCAPE);
 		if (alert->Go() != 1)
 			return;
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete Event");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete event");
 		DeleteOccurrence(TheApp()->Store(), fRef, scope);
 	}
 	TheApp()->RequestPush(fEvent.calendarId);

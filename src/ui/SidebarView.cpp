@@ -1,5 +1,7 @@
 #include "SidebarView.h"
 
+#include "SegmentedControl.h"
+
 #include "App.h"
 #include "Drawing.h"
 #include "Format.h"
@@ -316,60 +318,46 @@ private:
 
 // --- SidebarTabs -------------------------------------------------------------------------
 
-class SidebarTabs : public BView {
+class SidebarTabs : public BGroupView {
 public:
 	SidebarTabs()
 		:
-		BView("tabs", B_WILL_DRAW | B_FULL_UPDATE_ON_RESIZE | B_FRAME_EVENTS)
+		BGroupView("tabs", B_HORIZONTAL, 0)
 	{
-		SetViewColor(B_TRANSPARENT_COLOR);
+		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
+		fControl = new SegmentedControl("sidebar tabs",
+			{"Upcoming", "Calendars"}, new BMessage(kMsgTab));
+		fControl->SetLabelToolTip(0, "What is coming up: events and tasks by day");
+		fControl->SetLabelToolTip(1, "Your calendars and task lists");
+		BLayoutBuilder::Group<>(this)
+			.SetInsets(B_USE_SMALL_INSETS)
+			.AddGlue()
+			.Add(fControl)
+			.AddGlue();
 	}
 
-	BSize MinSize() override { return BSize(150, 34); }
-	BSize MaxSize() override { return BSize(B_SIZE_UNLIMITED, 34); }
-	BSize PreferredSize() override { return BSize(250, 34); }
-
-	bool Calendars() const { return fCalendars; }
-	void SetCalendars(bool calendars) { fCalendars = calendars; Invalidate(); }
-
-	void Draw(BRect update) override
+	void AttachedToWindow() override
 	{
-		BRect bounds = Bounds();
-		SetHighColor(Theme::Sidebar());
-		FillRect(bounds);
-		BRect control(10, 4, bounds.right - 10, bounds.bottom - 4);
-		SetDrawingMode(B_OP_ALPHA);
-		Drawing::FillRound(this, control, 6, Theme::Control());
-		float half = control.Width() / 2;
-		const char* names[] = {"Upcoming", "Calendars"};
-		BFont font(be_plain_font);
-		for (int i = 0; i < 2; i++) {
-			BRect part(control.left + i * half, control.top, control.left + (i + 1) * half,
-				control.bottom);
-			bool selected = (i == 1) == fCalendars;
-			if (selected)
-				Drawing::FillRound(this, part.InsetByCopy(2, 2), 5, Theme::ControlSelected());
-			SetHighColor(selected ? Theme::Text() : Theme::SecondaryText());
-			DrawString(names[i], BPoint(part.left + (part.Width()
-				- StringWidth(names[i])) / 2, Drawing::Baseline(font, part)));
-		}
-		SetDrawingMode(B_OP_COPY);
+		BGroupView::AttachedToWindow();
+		fControl->SetTarget(this);
 	}
 
-	void MouseDown(BPoint where) override
+	bool Calendars() const { return fControl->Selected() == 1; }
+	void SetCalendars(bool calendars) { fControl->SetSelected(calendars ? 1 : 0); }
+
+	void MessageReceived(BMessage* message) override
 	{
-		bool calendars = where.x > Bounds().Width() / 2;
-		if (calendars != fCalendars) {
-			fCalendars = calendars;
-			Invalidate();
-			BMessage message(kMsgTab);
-			message.AddBool("calendars", calendars);
-			Parent()->MessageReceived(&message);
+		if (message->what == kMsgTab && !message->HasBool("calendars")) {
+			BMessage forward(kMsgTab);
+			forward.AddBool("calendars", Calendars());
+			Parent()->MessageReceived(&forward);
+			return;
 		}
+		BGroupView::MessageReceived(message);
 	}
 
 private:
-	bool fCalendars = false;
+	SegmentedControl* fControl;
 };
 
 
@@ -623,7 +611,7 @@ public:
 					std::string second = due.empty() ? task.listName
 						: due + " · " + task.listName;
 					SetHighColor(task.hasDue && task.dueDate < Today() && !task.completed
-						? Theme::Accent() : Theme::TertiaryText());
+						? Theme::Failure() : Theme::TertiaryText());
 					DrawString(Drawing::Fit(this, second, row.Width() - 34).c_str(),
 						BPoint(row.left + 26, row.top + 31));
 					break;
@@ -745,7 +733,7 @@ public:
 				if (tasks && hasTasks && hasEvents) {
 					Row section;
 					section.section = true;
-					section.name = "Task Lists";
+					section.name = "Task lists";
 					fRows.push_back(section);
 				}
 				for (Calendar* calendar : calendars) {
@@ -814,7 +802,7 @@ public:
 					BPoint(14, frame.bottom - 8));
 				if (!row.detail.empty()) {
 					SetFont(&small);
-					SetHighColor(row.error ? Theme::Accent() : Theme::TertiaryText());
+					SetHighColor(row.error ? Theme::Failure() : Theme::TertiaryText());
 					std::string detail = row.error ? "!" : row.detail;
 					DrawString(detail.c_str(), BPoint(bounds.right - 14
 						- StringWidth(detail.c_str()), frame.bottom - 8));
@@ -860,7 +848,7 @@ public:
 		SetHighColor(Theme::Accent());
 		Drawing::DrawPlus(this, BRect(fAddFrame.left, fAddFrame.top + 4,
 			fAddFrame.left + 16, fAddFrame.top + 20), Theme::Accent(), 1.6f);
-		DrawString("Add Account…", BPoint(fAddFrame.left + 22, fAddFrame.top + 16));
+		DrawString("Add account…", BPoint(fAddFrame.left + 22, fAddFrame.top + 16));
 		SetDrawingMode(B_OP_COPY);
 	}
 
@@ -924,7 +912,7 @@ public:
 			BMessage* calendar = new BMessage(kMsgAccountMenu);
 			calendar->AddString("account", row.id.c_str());
 			calendar->AddString("kind", "calendar");
-			menu->AddItem(new BMenuItem("New Calendar…", calendar));
+			menu->AddItem(new BMenuItem("New calendar…", calendar));
 		}
 		if (type == AccountType::Local || type == AccountType::Todoist
 			|| type == AccountType::Google) {
@@ -932,7 +920,7 @@ public:
 			list->AddString("account", row.id.c_str());
 			list->AddString("kind", "list");
 			menu->AddItem(new BMenuItem(type == AccountType::Todoist
-				? "New Project…" : "New Task List…", list));
+				? "New project…" : "New task list…", list));
 		}
 		if (menu->CountItems() > 0)
 			menu->AddSeparatorItem();
@@ -949,17 +937,17 @@ public:
 		BMessage* only = new BMessage(kMsgCalendarMenu);
 		only->AddString("id", row.id.c_str());
 		only->AddString("action", "only");
-		menu->AddItem(new BMenuItem("Show Only This", only));
+		menu->AddItem(new BMenuItem("Show only this", only));
 		BMessage* all = new BMessage(kMsgCalendarMenu);
 		all->AddString("id", row.id.c_str());
 		all->AddString("action", "all");
-		menu->AddItem(new BMenuItem("Show All", all));
+		menu->AddItem(new BMenuItem("Show all", all));
 		menu->AddSeparatorItem();
 		BMessage* makeDefault = new BMessage(kMsgCalendarMenu);
 		makeDefault->AddString("id", row.id.c_str());
 		makeDefault->AddString("action", "default");
-		menu->AddItem(new BMenuItem(row.tasks ? "Use for New Tasks"
-			: "Use for New Events", makeDefault));
+		menu->AddItem(new BMenuItem(row.tasks ? "Use for new tasks"
+			: "Use for new events", makeDefault));
 		menu->SetTargetForItems(this);
 		menu->SetAsyncAutoDestruct(true);
 		menu->Go(screen, true, true, true);
@@ -973,7 +961,7 @@ public:
 			std::string kind = message->GetString("kind", "list");
 			reply->AddString("kind", kind.c_str());
 			NamePrompt* prompt = new NamePrompt(BMessenger(this), reply,
-				kind == "calendar" ? "New Calendar" : "New List", "Name:");
+				kind == "calendar" ? "New calendar" : "New list", "Name:");
 			prompt->Show();
 			return;
 		}
@@ -1078,8 +1066,8 @@ public:
 		SetDrawingMode(B_OP_ALPHA);
 		if (fError)
 			Drawing::FillCircle(this, BPoint(14, bounds.Height() / 2 + 1), 3.5f,
-				Theme::Accent());
-		SetHighColor(fError ? Theme::Accent() : Theme::TertiaryText());
+				Theme::Failure());
+		SetHighColor(fError ? Theme::Failure() : Theme::TertiaryText());
 		DrawString(Drawing::Fit(this, fText, bounds.Width() - 30).c_str(),
 			BPoint(fError ? 24 : 12, Drawing::Baseline(small, bounds)));
 		SetDrawingMode(B_OP_COPY);
