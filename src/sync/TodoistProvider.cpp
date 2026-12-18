@@ -106,10 +106,10 @@ TodoistProvider::Api(const std::string& method, const std::string& path,
 {
 	for (int attempt = 0; attempt < 2; attempt++) {
 		fContext->CheckCancelled();
-		if (fCredentials.apiToken.empty()
-			&& RefreshIfNeeded(fContext->http, fEndpoints.todoistToken,
-				fCredentials, fContext->cancelled, attempt > 0))
-			fCredentials.Save(fContext->secrets, fAccountId);
+		if (fCredentials.apiToken.empty()) {
+			RenewSignIn(*fContext, fAccountId, fEndpoints.todoistToken,
+				fCredentials, attempt > 0);
+		}
 		HttpRequest request;
 		request.method = method;
 		request.url = fEndpoints.todoistApi + path;
@@ -126,12 +126,16 @@ TodoistProvider::Api(const std::string& method, const std::string& path,
 		}
 		HttpResponse response = fContext->http.Perform(request,
 			&fContext->cancelled);
-		if ((response.status == 401 || response.status == 403) && attempt == 0
+		// 401 is a sign-in Todoist no longer accepts; 403 is something this
+		// account may not do (completed tasks on some plans), which a new
+		// token does not change: renewing on it would only spend refresh
+		// tokens and turn a missing feature into "sign in again".
+		if (response.status == 401 && attempt == 0
 			&& fCredentials.apiToken.empty() && !fCredentials.refreshToken.empty())
 			continue;
 		if (allowMissing && response.status == 404)
 			return json();
-		if (response.status == 401 || response.status == 403)
+		if (response.status == 401)
 			throw SyncError("Todoist needs you to sign in again.", true);
 		if (!response.Ok())
 			ThrowHttpError("Todoist", response);
@@ -189,7 +193,7 @@ TodoistProvider::Sync(const std::string& accountId, SyncContext& context)
 	}
 	fEndpoints = Endpoints::For(server);
 	if (!Credentials::Load(context.secrets, accountId, fCredentials))
-		throw SyncError("Todoist needs you to sign in again.", true);
+		throw SyncError("Sign in to Todoist on this computer.", true);
 
 	context.Progress("Projects");
 	SyncProjects();

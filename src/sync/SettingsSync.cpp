@@ -227,24 +227,33 @@ PortableAccount(const Account& a)
 }
 
 
-// The sign-in, without what expires within the hour: an access token that
-// comes with a refresh token is renewed on each computer.
+// The sign-in, without what expires within the hour (an access token that
+// comes with a refresh token is renewed on each computer), with the time it
+// was made so the newest sign-in of an account wins everywhere.
 json
 PortableCredentials(const Credentials& c)
 {
-	json j = json::object();
-	auto put = [&](const char* key, const std::string& value) {
-		if (!value.empty())
-			j[key] = value;
-	};
-	put("refresh", c.refreshToken);
-	put("clientId", c.clientId);
-	put("clientSecret", c.clientSecret);
-	put("password", c.password);
-	put("apiToken", c.apiToken);
-	if (c.expires == 0)
-		put("access", c.accessToken);
+	json j = c.Identity();
+	if (!j.empty() && c.changed != 0)
+		j["changed"] = c.changed;
 	return j;
+}
+
+
+Credentials
+CredentialsFromPortable(const json& j)
+{
+	Credentials c;
+	c.refreshToken = Str(j, "refresh");
+	c.clientId = Str(j, "clientId");
+	c.clientSecret = Str(j, "clientSecret");
+	c.password = Str(j, "password");
+	c.apiToken = Str(j, "apiToken");
+	c.accessToken = Str(j, "access");
+	auto changed = j.find("changed");
+	c.changed = changed != j.end() && changed->is_number()
+		? changed->get<int64_t>() : 0;
+	return c;
 }
 
 
@@ -583,7 +592,11 @@ SettingsSync::Export(const std::string& directory)
 	for (const Account& account : accounts) {
 		json j = PortableAccount(account);
 		Credentials credentials;
-		if (Credentials::Load(fSecrets, account.id, credentials)) {
+		// A Todoist grant rotates its refresh token at every renewal: two
+		// computers sharing one would sign each other out. Each computer
+		// signs in to Todoist for itself (a personal API token does go).
+		if (Credentials::Load(fSecrets, account.id, credentials)
+			&& !credentials.RotatingGrant(account.type)) {
 			json secret = PortableCredentials(credentials);
 			if (!secret.empty())
 				j["credentials"] = secret;
@@ -697,7 +710,12 @@ SettingsSync::Import(const std::string& directory, bool* _changed)
 	State state = LoadState(fStatePath);
 	State before = state;
 	std::map<std::string, IdSet> imported;
-	std::map<std::string, json> credentialUpdates;
+	struct CredentialUpdate {
+		json secret;
+		AccountType type = AccountType::Local;
+		bool failing = false;	// the account's last sync failed here
+	};
+	std::map<std::string, CredentialUpdate> credentialUpdates;
 	std::vector<std::pair<std::string, std::string>> credentialRenames;
 	std::vector<std::string> credentialRemovals;
 	bool changed = false;
@@ -815,7 +833,8 @@ SettingsSync::Import(const std::string& directory, bool* _changed)
 			}
 			auto credentials = item.find("credentials");
 			if (credentials != item.end() && credentials->is_object())
-				credentialUpdates[id] = *credentials;
+				credentialUpdates[id] = {*credentials, account->type,
+					!account->lastError.empty()};
 			imported["accounts"].insert(id);
 		}
 
@@ -1052,23 +1071,46 @@ SettingsSync::Import(const std::string& directory, bool* _changed)
 		}
 	}
 	for (auto& update : credentialUpdates) {
-		const json& secret = update.second;
+		const CredentialUpdate& incoming = update.second;
+		Credentials theirs = CredentialsFromPortable(incoming.secret);
 		Credentials credentials;
 		bool had = Credentials::Load(fSecrets, update.first, credentials);
+		if (had && credentials.SameSignIn(theirs)) {
+			// The same sign-in: only take its time stamp, so that both
+			// computers export the same thing.
+			if (theirs.changed > credentials.changed) {
+				credentials.changed = theirs.changed;
+				if (!credentials.Save(fSecrets, update.first, true))
+					return "airCal could not store the sign-in of an account "
+						"in the key store.";
+			}
+			continue;
+		}
+		// A Todoist grant from an older airCal: never in place of this
+		// computer's own (it would sign one of the two computers out).
+		if (had && theirs.RotatingGrant(incoming.type))
+			continue;
+		// Otherwise the newer sign-in wins. What came from the cloud may be
+		// older than what is here: it waited while airCal ran, and airCal
+		// renewed or was signed in to again meanwhile. On a tie (sign-ins
+		// stored by an older airCal) the cloud's wins only when the one here
+		// no longer works.
+		bool take = !had || theirs.changed > credentials.changed
+			|| (theirs.changed == credentials.changed && incoming.failing);
+		if (!take)
+			continue;
 		Credentials merged = credentials;
-		auto take = [&](const char* key, std::string& field) {
-			std::string value = Str(secret, key);
+		auto adopt = [](const std::string& value, std::string& field) {
 			if (!value.empty())
 				field = value;
 		};
-		take("refresh", merged.refreshToken);
-		take("clientId", merged.clientId);
-		take("clientSecret", merged.clientSecret);
-		take("password", merged.password);
-		take("apiToken", merged.apiToken);
-		std::string access = Str(secret, "access");
-		if (!access.empty()) {
-			merged.accessToken = access;
+		adopt(theirs.refreshToken, merged.refreshToken);
+		adopt(theirs.clientId, merged.clientId);
+		adopt(theirs.clientSecret, merged.clientSecret);
+		adopt(theirs.password, merged.password);
+		adopt(theirs.apiToken, merged.apiToken);
+		if (!theirs.accessToken.empty()) {
+			merged.accessToken = theirs.accessToken;
 			merged.expires = 0;
 		} else if (merged.refreshToken != credentials.refreshToken
 			|| merged.clientId != credentials.clientId) {
@@ -1076,10 +1118,8 @@ SettingsSync::Import(const std::string& directory, bool* _changed)
 			merged.accessToken.clear();
 			merged.expires = 0;
 		}
-		bool same = had && PortableCredentials(merged)
-				== PortableCredentials(credentials)
-			&& merged.accessToken == credentials.accessToken;
-		if (!same && !merged.Save(fSecrets, update.first)) {
+		merged.changed = theirs.changed;
+		if (!merged.Save(fSecrets, update.first, true)) {
 			return "airCal could not store the sign-in of an account in the "
 				"key store.";
 		}

@@ -1,7 +1,11 @@
 #include "Provider.h"
+#include "OAuth.h"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
 
 using nlohmann::json;
@@ -74,18 +78,109 @@ Credentials::Load(Secrets& secrets, const std::string& accountId,
 	out.clientSecret = str("clientSecret");
 	out.password = str("password");
 	out.apiToken = str("apiToken");
+	auto changed = j.find("changed");
+	out.changed = changed != j.end() && changed->is_number()
+		? changed->get<int64_t>() : 0;
 	return true;
 }
 
 
-bool
-Credentials::Save(Secrets& secrets, const std::string& accountId) const
+json
+Credentials::Identity() const
 {
+	json j = json::object();
+	auto put = [&](const char* key, const std::string& value) {
+		if (!value.empty())
+			j[key] = value;
+	};
+	put("refresh", refreshToken);
+	put("clientId", clientId);
+	put("clientSecret", clientSecret);
+	put("password", password);
+	put("apiToken", apiToken);
+	if (expires == 0)
+		put("access", accessToken);
+	return j;
+}
+
+
+bool
+Credentials::SameSignIn(const Credentials& other) const
+{
+	return Identity() == other.Identity();
+}
+
+
+static int64_t
+NowMs()
+{
+	return std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+
+bool
+Credentials::Save(Secrets& secrets, const std::string& accountId,
+	bool keepStamp)
+{
+	if (!keepStamp) {
+		Credentials stored;
+		if (!Load(secrets, accountId, stored) || !SameSignIn(stored)) {
+			// strictly newer than anything this account had, even within
+			// the same millisecond
+			changed = std::max(NowMs(), std::max(changed, stored.changed) + 1);
+		} else
+			changed = std::max(changed, stored.changed);
+		if (changed == 0)
+			changed = NowMs();
+	}
 	json j{{"access", accessToken}, {"refresh", refreshToken},
 		{"expires", expires}, {"clientId", clientId},
 		{"clientSecret", clientSecret}, {"password", password},
-		{"apiToken", apiToken}};
+		{"apiToken", apiToken}, {"changed", changed}};
 	return secrets.Set("account:" + accountId, j.dump());
+}
+
+
+void
+RenewSignIn(SyncContext& context, const std::string& accountId,
+	const std::string& tokenUrl, Credentials& credentials, bool force)
+{
+	std::string used = credentials.refreshToken;
+	try {
+		if (!RefreshIfNeeded(context.http, tokenUrl, credentials,
+				context.cancelled, force))
+			return;
+	} catch (const SyncError& error) {
+		if (!error.authentication)
+			throw;
+		// Refused: the stored sign-in may be newer than the one this sync
+		// started with (signed in again meanwhile, or settings sync brought
+		// it). Try that one before asking the user.
+		Credentials stored;
+		if (!Credentials::Load(context.secrets, accountId, stored)
+			|| stored.SameSignIn(credentials))
+			throw;
+		credentials = stored;
+		used = credentials.refreshToken;
+		if (!RefreshIfNeeded(context.http, tokenUrl, credentials,
+				context.cancelled, true))
+			return;
+	}
+	Credentials stored;
+	if (Credentials::Load(context.secrets, accountId, stored)
+		&& !stored.refreshToken.empty() && stored.refreshToken != used
+		&& stored.refreshToken != credentials.refreshToken) {
+		// Signed in again while this renewed the old sign-in: keep the new
+		// one (renewed when it is next needed).
+		credentials = stored;
+		return;
+	}
+	if (!credentials.Save(context.secrets, accountId)) {
+		// Never lose a renewed (possibly rotated) refresh token silently.
+		fprintf(stderr, "airCal: could not store the renewed sign-in of %s\n",
+			accountId.c_str());
+	}
 }
 
 

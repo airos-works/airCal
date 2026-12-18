@@ -498,6 +498,98 @@ TEST(SettingsSyncCredentialsMerge)
 }
 
 
+TEST(SettingsSyncOlderSignInFromTheCloudIsNotTaken)
+{
+	Computer a, b;
+	a.AddGoogle("g1", "me@example.com");
+	std::string old = a.Export();
+	b.Import(old);
+	// b is signed in to again while the old settings wait in the cloud
+	Credentials credentials;
+	Credentials::Load(b.secrets, "g1", credentials);
+	credentials.refreshToken = "refresh-new";
+	credentials.Save(b.secrets, "g1");
+	b.Import(old);
+	Credentials::Load(b.secrets, "g1", credentials);
+	CHECK_EQ(credentials.refreshToken, std::string("refresh-new"));
+	// and the newer sign-in reaches a
+	a.Import(b.Export());
+	Credentials::Load(a.secrets, "g1", credentials);
+	CHECK_EQ(credentials.refreshToken, std::string("refresh-new"));
+	CHECK(Files(a.Export()) == Files(b.Export()));
+}
+
+
+TEST(SettingsSyncTodoistGrantStaysOnItsComputer)
+{
+	Computer a, b;
+	a.AddGoogle("g1", "me@example.com");
+	Account todoist;
+	todoist.id = "t1";
+	todoist.type = AccountType::Todoist;
+	todoist.user = "me@example.com";
+	a.store.AddAccount(todoist);
+	Credentials grant;
+	grant.accessToken = "a-access";
+	grant.expires = 1900000000;
+	grant.refreshToken = "a-refresh";
+	grant.clientId = "a-client";
+	grant.Save(a.secrets, "t1");
+	std::string fromA = a.Export();
+	CHECK(Files(fromA)["accounts.json"].find("a-refresh") == std::string::npos);
+	b.Import(fromA);
+	CHECK(b.store.FindAccount("t1") != nullptr);
+	std::string ignored;
+	CHECK(!b.secrets.Get("account:t1", ignored));
+
+	// b signs in itself; a grant from an older airCal does not replace it
+	grant.refreshToken = "b-refresh";
+	grant.clientId = "b-client";
+	grant.Save(b.secrets, "t1");
+	std::string legacy = Files(fromA)["accounts.json"];
+	std::string directory = TempDir();
+	mkdir((directory + "/local").c_str(), 0700);
+	for (auto& file : Files(fromA)) {
+		std::string text = file.second;
+		if (file.first == "accounts.json") {
+			size_t at = text.rfind("\"enabled\"");	// t1 sorts last
+			text.insert(at, "\"credentials\": {\"refresh\": \"a-refresh\", "
+				"\"clientId\": \"a-client\", \"changed\": 9000000000000}, ");
+		}
+		FILE* out = fopen((directory + "/" + file.first).c_str(), "w");
+		fputs(text.c_str(), out);
+		fclose(out);
+	}
+	b.Import(directory);
+	Credentials::Load(b.secrets, "t1", grant);
+	CHECK_EQ(grant.refreshToken, std::string("b-refresh"));
+}
+
+
+TEST(SettingsSyncBrokenSignInTakesTheCloudsOnATie)
+{
+	Computer a, b;
+	a.AddGoogle("g1", "me@example.com");
+	b.Import(a.Export());
+	// sign-ins stored by an older airCal: no time stamps
+	for (MemorySecrets* secrets : {&a.secrets, &b.secrets}) {
+		Credentials credentials;
+		Credentials::Load(*secrets, "g1", credentials);
+		credentials.refreshToken = secrets == &a.secrets ? "a" : "b";
+		credentials.changed = 0;
+		credentials.Save(*secrets, "g1", true);
+	}
+	b.Import(a.Export());
+	Credentials credentials;
+	Credentials::Load(b.secrets, "g1", credentials);
+	CHECK_EQ(credentials.refreshToken, std::string("b"));
+	b.store.FindAccount("g1")->lastError = "The sign-in has expired.";
+	b.Import(a.Export());
+	Credentials::Load(b.secrets, "g1", credentials);
+	CHECK_EQ(credentials.refreshToken, std::string("a"));
+}
+
+
 TEST(SettingsSyncGoogleClient)
 {
 	Computer a, b;

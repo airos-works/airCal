@@ -5,6 +5,8 @@
 #include "core/Http.h"
 #include "core/Store.h"
 
+#include <nlohmann/json.hpp>
+
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -31,10 +33,29 @@ struct Credentials {
 	std::string clientSecret;
 	std::string password;		// CalDAV
 	std::string apiToken;		// Todoist personal token
+	// When this sign-in was made (ms since the epoch): a new sign-in, a new
+	// password or a rotated refresh token is newer. Settings sync keeps the
+	// newest sign-in of an account. 0 = not known (stored by an older airCal).
+	int64_t changed = 0;
+
+	// What the sign-in is, without what renews itself (an access token that
+	// expires) and without the time stamp.
+	nlohmann::json Identity() const;
+	bool SameSignIn(const Credentials& other) const;
+	// An OAuth grant whose refresh token Todoist replaces at every renewal:
+	// it can only live on one computer, so settings sync leaves it out.
+	bool RotatingGrant(AccountType type) const
+	{
+		return type == AccountType::Todoist && !refreshToken.empty()
+			&& apiToken.empty();
+	}
 
 	static bool Load(Secrets& secrets, const std::string& accountId,
 		Credentials& out);
-	bool Save(Secrets& secrets, const std::string& accountId) const;
+	// Stamps `changed` when the sign-in differs from the stored one, unless
+	// keepStamp (settings sync stores another computer's sign-in as it is).
+	bool Save(Secrets& secrets, const std::string& accountId,
+		bool keepStamp = false);
 };
 
 struct SyncError : std::runtime_error {
@@ -73,6 +94,14 @@ public:
 };
 
 std::unique_ptr<Provider> CreateProvider(AccountType type);
+
+// Renews the access token when it is due (or with force, after the service
+// refused it) and stores what changed. Copes with the sign-in being changed
+// meanwhile by someone else (a new sign-in in the Accounts window, settings
+// sync): their sign-in wins, and a refused renewal is retried with it.
+// Throws SyncError(auth) when the account must be signed in to again.
+void RenewSignIn(SyncContext& context, const std::string& accountId,
+	const std::string& tokenUrl, Credentials& credentials, bool force);
 
 // Service endpoints. Normally the real services; AIRCAL_CLOUD_BASE (or an
 // account's `server` for Google/Todoist) points them at a test double such

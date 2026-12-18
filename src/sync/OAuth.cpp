@@ -295,9 +295,15 @@ RefreshIfNeeded(Http& http, const std::string& tokenUrl,
 		{"client_id", credentials.clientId}};
 	if (!credentials.clientSecret.empty())
 		form.push_back({"client_secret", credentials.clientSecret});
+	if (cancelled)
+		throw SyncError("Cancelled");
+	// Not cancellable once sent: a service that rotates refresh tokens has
+	// already retired the old one when it answers, so a reply thrown away
+	// (airCal quitting mid-sync) would lose the sign-in for good.
+	static const std::atomic<bool> kNotCancelled{false};
 	TokenResponse token;
 	try {
-		token = RequestToken(http, tokenUrl, form, cancelled);
+		token = RequestToken(http, tokenUrl, form, kNotCancelled);
 	} catch (const SyncError& error) {
 		if (error.authentication)
 			throw SyncError("The sign-in has expired or was revoked. Sign in again.", true);

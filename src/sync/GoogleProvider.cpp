@@ -67,9 +67,8 @@ GoogleProvider::Api(const std::string& method, const std::string& url,
 {
 	for (int attempt = 0; attempt < 2; attempt++) {
 		fContext->CheckCancelled();
-		if (RefreshIfNeeded(fContext->http, fEndpoints.googleToken, fCredentials,
-				fContext->cancelled, attempt > 0))
-			fCredentials.Save(fContext->secrets, fAccountId);
+		RenewSignIn(*fContext, fAccountId, fEndpoints.googleToken, fCredentials,
+			attempt > 0);
 		HttpRequest request;
 		request.method = method;
 		request.url = url;
