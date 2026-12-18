@@ -1,6 +1,7 @@
 #include "HintField.h"
 
 #include <ControlLook.h>
+#include <LayoutUtils.h>
 
 #include "Drawing.h"
 #include "Theme.h"
@@ -159,21 +160,24 @@ HintField::MinSize()
 {
 	BFont font;
 	GetFont(&font);
-	return BSize(80, ceilf(Drawing::TextHeight(font) + 12));
+	return BLayoutUtils::ComposeSize(ExplicitMinSize(),
+		BSize(80, ceilf(Drawing::TextHeight(font) + 12)));
 }
 
 
 BSize
 HintField::MaxSize()
 {
-	return BSize(B_SIZE_UNLIMITED, MinSize().height);
+	return BLayoutUtils::ComposeSize(ExplicitMaxSize(),
+		BSize(B_SIZE_UNLIMITED, MinSize().height));
 }
 
 
 BSize
 HintField::PreferredSize()
 {
-	return BSize(200, MinSize().height);
+	return BLayoutUtils::ComposeSize(ExplicitPreferredSize(),
+		BSize(200, MinSize().height));
 }
 
 
