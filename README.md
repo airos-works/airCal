@@ -74,7 +74,10 @@ Install with `pkgman install <file>`, or copy the file into `/boot/system/packag
 receives the sign-in on a local address and your projects and tasks appear.
 Alternatively paste your API token (Todoist: Settings › Integrations ›
 Developer). airCal registers itself with Todoist on the fly (OAuth dynamic
-client registration with PKCE), so there is nothing to set up.
+client registration with PKCE), so there is nothing to set up. Each computer
+signs in to Todoist for itself: Todoist replaces the sign-in's refresh token
+at every renewal, so one sign-in cannot be shared between computers, and
+settings sync leaves it out (a pasted API token does sync).
 
 ### Google Calendar and Google Tasks
 Google requires every desktop application to use an OAuth client registered
@@ -92,6 +95,10 @@ in Google Cloud. Until airCal ships with a published client, create your own
    two APIs are enabled for it.
 
 Then *Sign in with Google*. airCal asks for calendar and tasks access only.
+
+Google ends every sign-in after seven days while the OAuth client's project
+is in *Testing*: publish it (Google Auth platform › Audience › Publish app)
+and sign in again once, and the sign-in lasts.
 
 ### CalDAV
 Enter the server address, user name and password. airCal finds the calendars
