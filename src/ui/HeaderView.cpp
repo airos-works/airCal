@@ -18,12 +18,18 @@
 #include <cmath>
 #include <cstring>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "HeaderView"
+
+
 namespace {
 
-const char* kModeNames[] = {"Day", "Week", "Month", "Year", "Tasks"};
+const char* kModeNames[] = {B_TRANSLATE_MARK("Day"), B_TRANSLATE_MARK("Week"), B_TRANSLATE_MARK("Month"), B_TRANSLATE_MARK("Year"), B_TRANSLATE_MARK("Tasks")};
 const char* kModes[] = {"day", "week", "month", "year", "tasks"};
-const char* kModeTips[] = {"Day (Command-1)", "Week (Command-2)",
-	"Month (Command-3)", "Year (Command-4)", "Tasks (Command-5)"};
+const char* kModeTips[] = {B_TRANSLATE_MARK("Day (Command-1)"), B_TRANSLATE_MARK("Week (Command-2)"),
+	B_TRANSLATE_MARK("Month (Command-3)"), B_TRANSLATE_MARK("Year (Command-4)"), B_TRANSLATE_MARK("Tasks (Command-5)")};
 
 enum {
 	kMsgHeaderMode = 'hdmd',
@@ -116,7 +122,7 @@ private:
 	void UpdateSize()
 	{
 		// a button's height; square when it is only a glyph
-		BButton probe("probe", "Today", nullptr);
+		BButton probe("probe", B_TRANSLATE("Today"), nullptr);
 		float width, height;
 		probe.GetPreferredSize(&width, &height);
 		float spacing = be_control_look->DefaultLabelSpacing();
@@ -237,7 +243,7 @@ HeaderView::HeaderView()
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 
 	fSidebarButton = ToolButton("sidebar", kGlyphSidebar, nullptr, kMsgToggleSidebar,
-		"Show or hide the sidebar (Option-Command-S)");
+		B_TRANSLATE("Show or hide the sidebar (Option-Command-S)"));
 	fSidebarButton->SetFlat(true);
 
 	fTitle = new BStringView("title", "");
@@ -245,38 +251,40 @@ HeaderView::HeaderView()
 	title.SetSize(ceilf(be_plain_font->Size() * 1.5f));
 	fTitle->SetFont(&title);
 	fTitle->SetTruncation(B_TRUNCATE_END);
-	fTitle->SetExplicitMinSize(BSize(be_plain_font->StringWidth("December"),
+	fTitle->SetExplicitMinSize(BSize(be_plain_font->StringWidth(B_TRANSLATE("December")),
 		B_SIZE_UNSET));
 	fTitle->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
 	fPrevious = ToolButton("previous", kGlyphPrevious, nullptr, kMsgGoPrevious,
-		"Previous (Command-Left arrow)");
-	fToday = new BButton("today", "Today", new BMessage(kMsgGoToday));
+		B_TRANSLATE("Previous (Command-Left arrow)"));
+	fToday = new BButton("today", B_TRANSLATE("Today"), new BMessage(kMsgGoToday));
 	fToday->SetToolTip(
-		"Go to today (Command-T)");
+		B_TRANSLATE("Go to today (Command-T)"));
 	fNext = ToolButton("next", kGlyphNext, nullptr, kMsgGoNext,
-		"Next (Command-Right arrow)");
+		B_TRANSLATE("Next (Command-Right arrow)"));
 
-	std::vector<std::string> names(std::begin(kModeNames), std::end(kModeNames));
+	std::vector<std::string> names;
+	for (const char* name : kModeNames)
+		names.push_back(B_TRANSLATE_NOCOLLECT(name));
 	fModes = new SegmentedControl("view", names, new BMessage(kMsgHeaderMode));
 	for (int i = 0; i < 5; i++)
-		fModes->SetLabelToolTip(i, kModeTips[i]);
+		fModes->SetLabelToolTip(i, B_TRANSLATE_NOCOLLECT(kModeTips[i]));
 
 	fSync = ToolButton("sync", kGlyphSync, nullptr, kMsgHeaderSync,
-		"Sync now (Command-R)");
+		B_TRANSLATE("Sync now (Command-R)"));
 	fSync->SetFlat(true);
 
-	fSearch = new HintField("search", "Search", new BMessage(kMsgSearchChanged),
+	fSearch = new HintField("search", B_TRANSLATE("Search"), new BMessage(kMsgSearchChanged),
 		new BMessage(kMsgSearchChanged), HintField::kSearch);
 	float em = be_plain_font->StringWidth("M");
 	fSearch->SetExplicitMinSize(BSize(ceilf(em * 7), B_SIZE_UNSET));
 	fSearch->SetExplicitPreferredSize(BSize(ceilf(em * 11), B_SIZE_UNSET));
 	fSearch->SetExplicitMaxSize(BSize(ceilf(em * 16), B_SIZE_UNSET));
 
-	fAdd = ToolButton("new", kGlyphPlus, "New event", kMsgNewEvent,
-		"New event (Command-N)");
+	fAdd = ToolButton("new", kGlyphPlus, B_TRANSLATE("New event"), kMsgNewEvent,
+		B_TRANSLATE("New event (Command-N)"));
 	// as wide as its longest label, so switching views does not move it
-	fAdd->ReserveWidthFor("New task");
+	fAdd->ReserveWidthFor(B_TRANSLATE("New task"));
 
 	BLayoutBuilder::Group<>(this)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
@@ -372,10 +380,10 @@ HeaderView::SetMode(const std::string& mode)
 		else if (!dated && !button->IsHidden(this))
 			button->Hide();
 	}
-	fAdd->SetText(dated ? "New event" : "New task");
+	fAdd->SetText(dated ? B_TRANSLATE("New event") : B_TRANSLATE("New task"));
 	fAdd->SetMessage(new BMessage(dated ? kMsgNewEvent : kMsgNewTask));
-	fAdd->SetToolTip(dated ? "New event (Command-N)"
-		: "New task (Shift-Command-N)");
+	fAdd->SetToolTip(dated ? B_TRANSLATE("New event (Command-N)")
+		: B_TRANSLATE("New task (Shift-Command-N)"));
 }
 
 
@@ -387,11 +395,11 @@ HeaderView::SetSync(bool running, bool error, const std::string& tip)
 	fSyncError = error;
 	std::string text = tip;
 	if (text.empty())
-		text = "Sync now (Command-R)";
+		text = B_TRANSLATE("Sync now (Command-R)");
 	else if (!running && !error)
-		text += "\nClick to sync now (Command-R).";
+		text += B_TRANSLATE("\nClick to sync now (Command-R).");
 	else if (error && !running)
-		text += "\nClick to open Accounts.";
+		text += B_TRANSLATE("\nClick to open Accounts.");
 	fSync->SetToolTip(text.c_str());
 	if (Window() != nullptr)
 		Window()->SetPulseRate(running ? 50000 : 500000);

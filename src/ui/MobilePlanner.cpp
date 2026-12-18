@@ -12,6 +12,12 @@
 
 #include <MobileKit.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "MobilePlanner"
+
+
 using namespace aircal;
 namespace mk = BMobileKit;
 
@@ -210,7 +216,7 @@ EventRow(const DisplayEvent& event, bool showDate = false)
 	edit->AddString("override", event.overrideId.c_str());
 	edit->AddInt64("original", event.originalStart);
 	edit->AddString("originalDate", event.originalDate.ToIso().c_str());
-	std::string detail = event.allDay ? "All day" : Format::TimeRange(event.start, event.end);
+	std::string detail = event.allDay ? B_TRANSLATE("All day") : Format::TimeRange(event.start, event.end);
 	if (showDate)
 		detail = Format::RelativeDay(event.startDate) + " · " + detail;
 	if (!event.location.empty())
@@ -245,7 +251,7 @@ TaskDetail(const DisplayTask& task, bool showList)
 			detail += " · ";
 		detail += task.listName;
 	}
-	return detail.empty() ? "No due date" : detail;
+	return detail.empty() ? B_TRANSLATE("No due date") : detail;
 }
 }
 
@@ -264,7 +270,7 @@ MobilePlanner::MobilePlanner(MainWindow* owner)
 
 	// Search sits over the list (List mode).
 	fSearchBar = new mk::MetalBar("searchBar");
-	fSearch = new mk::SearchField("search", "Search events and tasks", new BMessage(kSearch));
+	fSearch = new mk::SearchField("search", B_TRANSLATE("Search events and tasks"), new BMessage(kSearch));
 	BLayoutBuilder::Group<>(fSearchBar).Add(fSearch, 1);
 	fListColumn = new BGroupView("listColumn", B_VERTICAL, 0);
 	BLayoutBuilder::Group<>(fListColumn).Add(fSearchBar)
@@ -278,24 +284,24 @@ MobilePlanner::MobilePlanner(MainWindow* owner)
 	// the open/completed filter for tasks. On a tablet it also takes the
 	// bottom bar's controls (more, the tabs and add).
 	fTopBar = new mk::MetalBar("plannerTopBar");
-	fToday = new mk::MetalButton("today", "Today", new BMessage(kMsgGoToday));
+	fToday = new mk::MetalButton("today", B_TRANSLATE("Today"), new BMessage(kMsgGoToday));
 	fModes = new mk::SegmentedControl("calendarModes", new BMessage(kMode));
-	for (const char* label : {"Day", "Week", "Month", "List"})
+	for (const char* label : {B_TRANSLATE("Day"), B_TRANSLATE("Week"), B_TRANSLATE("Month"), B_TRANSLATE("List")})
 		fModes->AddSegment(label);
 	fFind = new mk::MetalButton("find", NULL, new BMessage(kFind),
 		mk::B_PLAIN_BUTTON, mk::B_GLYPH_SEARCH);
-	fTaskTitle = new mk::TitleView("taskTitle", "Tasks");
+	fTaskTitle = new mk::TitleView("taskTitle", B_TRANSLATE("Tasks"));
 	fFilter = new mk::SegmentedControl("taskStatus", new BMessage(kFilter));
-	fFilter->AddSegment("Open");
-	fFilter->AddSegment("Completed");
+	fFilter->AddSegment(B_TRANSLATE("Open"));
+	fFilter->AddSegment(B_TRANSLATE("Completed"));
 	auto makeMore = [] {
 		return new mk::MetalButton("more", NULL, new BMessage(kMore),
 			mk::B_ROUNDED_BUTTON, mk::B_GLYPH_MORE);
 	};
 	auto makeTabs = [] {
 		auto* tabs = new mk::SegmentedControl("plannerTabs", new BMessage(kPage));
-		tabs->AddSegment("Calendar");
-		tabs->AddSegment("Tasks");
+		tabs->AddSegment(B_TRANSLATE("Calendar"));
+		tabs->AddSegment(B_TRANSLATE("Tasks"));
 		return tabs;
 	};
 	auto makeAdd = [] {
@@ -434,8 +440,8 @@ MobilePlanner::Reload(bool resetScroll)
 	fList->RemoveRows();
 	fScrollTo = -1;
 	Date date = fOwner->CurrentDate();
-	fOwner->SetTitle(fTasks ? "airCal — Tasks"
-		: ("airCal — " + Format::DateMedium(date)).c_str());
+	fOwner->SetTitle(fTasks ? B_TRANSLATE("airCal — Tasks")
+		: Format::Fill(B_TRANSLATE("airCal — %1"), {Format::DateMedium(date)}).c_str());
 	fList->SetEmptyText("");
 	if (fTasks)
 		LoadTasks();
@@ -525,7 +531,7 @@ MobilePlanner::LoadListSidebar()
 {
 	Store& store = TheApp()->Store();
 	fLists->RemoveRows();
-	AddSection(fLists, "Task lists");
+	AddSection(fLists, B_TRANSLATE("Task lists"));
 	auto addList = [this](const std::string& id, const char* name, rgb_color color, bool writable) {
 		auto* choose = new BMessage(kList);
 		choose->AddString("list", id.c_str());
@@ -548,7 +554,7 @@ MobilePlanner::LoadListSidebar()
 		return list.id == fSelectedList;
 	}))
 		fSelectedList.clear();
-	addList("", "All lists", mk::CurrentSkin().pageSecondary, true);
+	addList("", B_TRANSLATE("All lists"), mk::CurrentSkin().pageSecondary, true);
 	for (const auto& list : lists)
 		addList(list.id, list.name.c_str(), Theme::FromHex(list.color), !list.readOnly);
 }
@@ -558,7 +564,7 @@ void
 MobilePlanner::LoadTasks()
 {
 	bool completed = fFilter->Value() == 1;
-	fList->SetEmptyText(completed ? "No completed tasks" : "No open tasks");
+	fList->SetEmptyText(completed ? B_TRANSLATE("No completed tasks") : B_TRANSLATE("No open tasks"));
 	Store& store = TheApp()->Store();
 	if (fTablet)
 		LoadListSidebar();
@@ -604,13 +610,14 @@ MobilePlanner::LoadDay()
 	}
 	std::string summary;
 	if (eventCount != 0)
-		summary = std::to_string(eventCount) + (eventCount == 1 ? " event" : " events");
+		summary = Format::Plural(B_TRANSLATE("{0, plural, one{# event} other{# events}}"), eventCount);
 	if (taskCount != 0) {
 		if (!summary.empty())
 			summary += " · ";
-		summary += std::to_string(taskCount) + (taskCount == 1 ? " task due" : " tasks due");
+		summary += Format::Plural(B_TRANSLATE("{0, plural, one{# task due} other{# tasks due}}"),
+			taskCount);
 	}
-	fList->AddItem(new AgendaHeading(date, summary.empty() ? "Nothing scheduled" : summary), 0);
+	fList->AddItem(new AgendaHeading(date, summary.empty() ? B_TRANSLATE("Nothing scheduled") : summary), 0);
 }
 
 
@@ -642,7 +649,7 @@ MobilePlanner::LoadDays(const Date& first, const Date& last, bool skipEmpty)
 			continue;
 		std::string title = DayTitle(day);
 		if (rows.empty())
-			title += " — nothing scheduled";
+			title = Format::Fill(B_TRANSLATE("%1 — nothing scheduled"), {title});
 		if (day == fOwner->CurrentDate()
 			|| (fScrollTo < 0 && fOwner->CurrentDate() < day))
 			fScrollTo = fList->CountItems();
@@ -652,7 +659,7 @@ MobilePlanner::LoadDays(const Date& first, const Date& last, bool skipEmpty)
 		shown += rows.size();
 	}
 	if (shown == 0 && skipEmpty)
-		fList->SetEmptyText("Nothing scheduled");
+		fList->SetEmptyText(B_TRANSLATE("Nothing scheduled"));
 }
 
 
@@ -662,14 +669,14 @@ MobilePlanner::LoadSearch()
 	Store& store = TheApp()->Store();
 	auto events = store.Search(fSearchText, 80);
 	auto tasks = store.SearchTasks(fSearchText, 40);
-	fList->SetEmptyText("No results");
+	fList->SetEmptyText(B_TRANSLATE("No results"));
 	if (!events.empty()) {
-		AddSection(fList, "Events");
+		AddSection(fList, B_TRANSLATE("Events"));
 		for (const auto& event : events)
 			fList->AddItem(EventRow(event, true));
 	}
 	if (!tasks.empty()) {
-		AddSection(fList, "Tasks");
+		AddSection(fList, B_TRANSLATE("Tasks"));
 		for (const auto& task : tasks)
 			fList->AddItem(new TaskRow(task, TaskDetail(task, true)));
 	}
@@ -714,7 +721,7 @@ void
 MobilePlanner::OpenAccounts()
 {
 	PopToRoot();
-	PushPage(NewAccountsPage(this, fTasks ? "Tasks" : "Calendar"));
+	PushPage(NewAccountsPage(this, fTasks ? B_TRANSLATE("Tasks") : B_TRANSLATE("Calendar")));
 }
 
 
@@ -722,7 +729,7 @@ void
 MobilePlanner::OpenSettings()
 {
 	PopToRoot();
-	PushPage(NewSettingsPage(this, fTasks ? "Tasks" : "Calendar"));
+	PushPage(NewSettingsPage(this, fTasks ? B_TRANSLATE("Tasks") : B_TRANSLATE("Calendar")));
 }
 
 
@@ -730,7 +737,7 @@ bool
 MobilePlanner::RouteToPage(BMessage* message)
 {
 	if (message->what == kShowCalendars) {
-		PushPage(NewCalendarsPage(this, fTasks ? "Tasks" : "Calendar"));
+		PushPage(NewCalendarsPage(this, fTasks ? B_TRANSLATE("Tasks") : B_TRANSLATE("Calendar")));
 		return true;
 	}
 	void* target = nullptr;
@@ -750,7 +757,7 @@ MobilePlanner::RouteToPage(BMessage* message)
 void
 MobilePlanner::MessageReceived(BMessage* message)
 {
-	const char* back = fTasks ? "Tasks" : "Calendar";
+	const char* back = fTasks ? B_TRANSLATE("Tasks") : B_TRANSLATE("Calendar");
 	switch (message->what) {
 		case kPage:
 		{
@@ -800,12 +807,12 @@ MobilePlanner::MessageReceived(BMessage* message)
 		case kMore:
 		{
 			auto* sheet = new mk::ActionSheet(fOwner, "airCal");
-			sheet->AddActivity("Calendars", mk::B_GLYPH_CLOCK, BMessage(kShowCalendars));
-			sheet->AddActivity("Accounts", mk::B_GLYPH_GLOBE, BMessage(kMsgShowAccounts));
-			sheet->AddActivity("Settings", mk::B_GLYPH_MORE, BMessage(kMsgShowSettings));
-			sheet->AddActivity("Sync Now", mk::B_GLYPH_RELOAD, BMessage(kMsgSyncNow));
-			sheet->AddAction("Import Calendar File…", BMessage(kMsgImport));
-			sheet->AddAction("About airCal", BMessage(B_ABOUT_REQUESTED));
+			sheet->AddActivity(B_TRANSLATE("Calendars"), mk::B_GLYPH_CLOCK, BMessage(kShowCalendars));
+			sheet->AddActivity(B_TRANSLATE("Accounts"), mk::B_GLYPH_GLOBE, BMessage(kMsgShowAccounts));
+			sheet->AddActivity(B_TRANSLATE("Settings"), mk::B_GLYPH_MORE, BMessage(kMsgShowSettings));
+			sheet->AddActivity(B_TRANSLATE("Sync Now"), mk::B_GLYPH_RELOAD, BMessage(kMsgSyncNow));
+			sheet->AddAction(B_TRANSLATE("Import Calendar File…"), BMessage(kMsgImport));
+			sheet->AddAction(B_TRANSLATE("About airCal"), BMessage(B_ABOUT_REQUESTED));
 			sheet->Open();
 			break;
 		}

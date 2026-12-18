@@ -27,6 +27,12 @@
 #include <cmath>
 #include <set>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "SidebarView"
+
+
 using namespace aircal;
 
 namespace {
@@ -55,13 +61,13 @@ public:
 		fReply(reply)
 	{
 		fName = new BTextControl("name", label, "", nullptr);
-		BButton* create = new BButton("create", "Create", new BMessage(kMsgPromptOK));
+		BButton* create = new BButton("create", B_TRANSLATE("Create"), new BMessage(kMsgPromptOK));
 		BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
 			.SetInsets(B_USE_WINDOW_SPACING)
 			.Add(fName)
 			.AddGroup(B_HORIZONTAL)
 				.AddGlue()
-				.Add(new BButton("cancel", "Cancel", new BMessage(B_QUIT_REQUESTED)))
+				.Add(new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(B_QUIT_REQUESTED)))
 				.Add(create)
 			.End();
 		SetDefaultButton(create);
@@ -326,9 +332,9 @@ public:
 	{
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		fControl = new SegmentedControl("sidebar tabs",
-			{"Upcoming", "Calendars"}, new BMessage(kMsgTab));
-		fControl->SetLabelToolTip(0, "What is coming up: events and tasks by day");
-		fControl->SetLabelToolTip(1, "Your calendars and task lists");
+			{B_TRANSLATE("Upcoming"), B_TRANSLATE("Calendars")}, new BMessage(kMsgTab));
+		fControl->SetLabelToolTip(0, B_TRANSLATE("What is coming up: events and tasks by day"));
+		fControl->SetLabelToolTip(1, B_TRANSLATE("Your calendars and task lists"));
 		BLayoutBuilder::Group<>(this)
 			.SetInsets(B_USE_SMALL_INSETS)
 			.AddGlue()
@@ -403,8 +409,8 @@ public:
 			std::vector<DisplayEvent> events = store.Search(fSearch, 80);
 			std::vector<DisplayTask> tasks = store.SearchTasks(fSearch, 40);
 			Item header;
-			header.text = events.empty() && tasks.empty() ? "No results"
-				: "Results for “" + fSearch + "”";
+			header.text = events.empty() && tasks.empty() ? B_TRANSLATE("No results")
+				: B_TRANSLATE("Results for “") + fSearch + "”";
 			fItems.push_back(header);
 			for (auto& event : events) {
 				Item item;
@@ -415,7 +421,7 @@ public:
 			}
 			if (!tasks.empty()) {
 				Item tasksHeader;
-				tasksHeader.text = "Tasks";
+				tasksHeader.text = B_TRANSLATE("Tasks");
 				fItems.push_back(tasksHeader);
 				for (auto& task : tasks) {
 					Item item;
@@ -463,7 +469,7 @@ public:
 				if (day.second.first.empty() && day.second.second.empty()) {
 					Item empty;
 					empty.kind = Item::Empty;
-					empty.text = "No events";
+					empty.text = B_TRANSLATE("No events");
 					fItems.push_back(empty);
 				}
 				for (auto& event : day.second.first) {
@@ -604,8 +610,9 @@ public:
 					SetFont(&small);
 					std::string due;
 					if (task.hasDue) {
-						due = task.dueDate < Today() ? "Overdue · "
-							+ Format::RelativeDay(task.dueDate)
+						due = task.dueDate < Today()
+							? Format::Fill(B_TRANSLATE("Overdue · %1"),
+								{Format::RelativeDay(task.dueDate)})
 							: (task.dueHasTime ? Format::Time(task.dueTime) : "");
 					}
 					std::string second = due.empty() ? task.listName
@@ -719,7 +726,7 @@ public:
 			header.name = account->name;
 			header.error = !account->lastError.empty();
 			static const char* kServices[] = {"", "Google", "CalDAV", "Todoist"};
-			header.detail = !account->enabled ? "Off" : header.error
+			header.detail = !account->enabled ? B_TRANSLATE("Off") : header.error
 				? account->lastError : kServices[(int)account->type];
 			fRows.push_back(header);
 			std::vector<Calendar*> calendars = store.CalendarsOf(account->id);
@@ -733,7 +740,7 @@ public:
 				if (tasks && hasTasks && hasEvents) {
 					Row section;
 					section.section = true;
-					section.name = "Task lists";
+					section.name = B_TRANSLATE("Task lists");
 					fRows.push_back(section);
 				}
 				for (Calendar* calendar : calendars) {
@@ -848,7 +855,7 @@ public:
 		SetHighColor(Theme::Accent());
 		Drawing::DrawPlus(this, BRect(fAddFrame.left, fAddFrame.top + 4,
 			fAddFrame.left + 16, fAddFrame.top + 20), Theme::Accent(), 1.6f);
-		DrawString("Add account…", BPoint(fAddFrame.left + 22, fAddFrame.top + 16));
+		DrawString(B_TRANSLATE("Add account…"), BPoint(fAddFrame.left + 22, fAddFrame.top + 16));
 		SetDrawingMode(B_OP_COPY);
 	}
 
@@ -912,7 +919,7 @@ public:
 			BMessage* calendar = new BMessage(kMsgAccountMenu);
 			calendar->AddString("account", row.id.c_str());
 			calendar->AddString("kind", "calendar");
-			menu->AddItem(new BMenuItem("New calendar…", calendar));
+			menu->AddItem(new BMenuItem(B_TRANSLATE("New calendar…"), calendar));
 		}
 		if (type == AccountType::Local || type == AccountType::Todoist
 			|| type == AccountType::Google) {
@@ -920,11 +927,11 @@ public:
 			list->AddString("account", row.id.c_str());
 			list->AddString("kind", "list");
 			menu->AddItem(new BMenuItem(type == AccountType::Todoist
-				? "New project…" : "New task list…", list));
+				? B_TRANSLATE("New project…") : B_TRANSLATE("New task list…"), list));
 		}
 		if (menu->CountItems() > 0)
 			menu->AddSeparatorItem();
-		menu->AddItem(new BMenuItem("Accounts…", new BMessage(kMsgShowAccounts)));
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Accounts…"), new BMessage(kMsgShowAccounts)));
 		menu->SetTargetForItems(this);
 		menu->ItemAt(menu->CountItems() - 1)->SetTarget(Window());
 		menu->SetAsyncAutoDestruct(true);
@@ -937,17 +944,17 @@ public:
 		BMessage* only = new BMessage(kMsgCalendarMenu);
 		only->AddString("id", row.id.c_str());
 		only->AddString("action", "only");
-		menu->AddItem(new BMenuItem("Show only this", only));
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Show only this"), only));
 		BMessage* all = new BMessage(kMsgCalendarMenu);
 		all->AddString("id", row.id.c_str());
 		all->AddString("action", "all");
-		menu->AddItem(new BMenuItem("Show all", all));
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Show all"), all));
 		menu->AddSeparatorItem();
 		BMessage* makeDefault = new BMessage(kMsgCalendarMenu);
 		makeDefault->AddString("id", row.id.c_str());
 		makeDefault->AddString("action", "default");
-		menu->AddItem(new BMenuItem(row.tasks ? "Use for new tasks"
-			: "Use for new events", makeDefault));
+		menu->AddItem(new BMenuItem(row.tasks ? B_TRANSLATE("Use for new tasks")
+			: B_TRANSLATE("Use for new events"), makeDefault));
 		menu->SetTargetForItems(this);
 		menu->SetAsyncAutoDestruct(true);
 		menu->Go(screen, true, true, true);
@@ -961,7 +968,7 @@ public:
 			std::string kind = message->GetString("kind", "list");
 			reply->AddString("kind", kind.c_str());
 			NamePrompt* prompt = new NamePrompt(BMessenger(this), reply,
-				kind == "calendar" ? "New calendar" : "New list", "Name:");
+				kind == "calendar" ? B_TRANSLATE("New calendar") : B_TRANSLATE("New list"), B_TRANSLATE("Name:"));
 			prompt->Show();
 			return;
 		}
@@ -978,7 +985,7 @@ public:
 					return;
 				Calendar calendar;
 				calendar.accountId = accountId;
-				calendar.name = message->GetString("name", "Untitled");
+				calendar.name = message->GetString("name", B_TRANSLATE("Untitled"));
 				calendar.events = kind == "calendar";
 				calendar.tasks = kind != "calendar";
 				calendar.color = kColors[store.Calendars().size() % 8];
@@ -1091,7 +1098,7 @@ SidebarView::SidebarView()
 	BView("sidebar", B_WILL_DRAW)
 {
 	SetViewColor(B_TRANSPARENT_COLOR);
-	fEntry = new HintField("quickEntry", "New event or task…",
+	fEntry = new HintField("quickEntry", B_TRANSLATE("New event or task…"),
 		new BMessage(kMsgEntryInvoked), new BMessage(kMsgEntryModified),
 		HintField::kPlus);
 	fPreview = new BStringView("preview", "");
@@ -1136,8 +1143,8 @@ SidebarView::AttachedToWindow()
 {
 	BView::AttachedToWindow();
 	fEntry->SetTarget(BMessenger(this));
-	fEntry->SetToolTip("Type naturally: \"Lunch with Sam tomorrow at noon\", "
-		"\"todo Pay rent Friday !!\"");
+	fEntry->SetToolTip(B_TRANSLATE("Type naturally: \"Lunch with Sam tomorrow at noon\", "
+		"\"todo Pay rent Friday !!\""));
 	fPreview->SetHighColor(Theme::SecondaryText());
 	fEntry->Parent()->SetViewColor(Theme::Sidebar());
 	Reload();

@@ -32,6 +32,12 @@
 #include <set>
 #include <unistd.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "App"
+
+
 using namespace aircal;
 
 static const char* kSignature = "application/x-vnd.airos-airCal";
@@ -327,8 +333,8 @@ App::RunSettingsSync(bool import, const std::string& directory)
 		// thread stops while the accounts and calendars change under it.
 		bool running = fWindow != nullptr;
 		if (running && !fSync->Stop(10000)) {
-			error = "airCal is busy syncing: quit airCal, and the settings "
-				"come over then.";
+			error = B_TRANSLATE("airCal is busy syncing: quit airCal, and the settings "
+				"come over then.");
 		} else {
 			bool changed = false;
 			error = sync.Import(directory, &changed);
@@ -406,12 +412,12 @@ App::RefsReceived(BMessage* message)
 	}
 	if (imported > 0) {
 		ScheduleSave();
-		BString text;
-		text.SetToFormat("Imported %d event%s into \"%s\".", imported,
-			imported == 1 ? "" : "s", calendarName.c_str());
+		BString text(Format::Fill(Format::Plural(B_TRANSLATE("{0, plural, "
+			"one{Imported # event into \"%1\".} other{Imported # events into \"%1\".}}"),
+			imported).c_str(), {calendarName}).c_str());
 		BNotification notification(B_INFORMATION_NOTIFICATION);
 		notification.SetGroup("airCal");
-		notification.SetTitle("Events imported");
+		notification.SetTitle(B_TRANSLATE("Events imported"));
 		notification.SetContent(text);
 		notification.Send();
 	}
@@ -532,8 +538,8 @@ void
 App::AboutRequested()
 {
 	BAboutWindow* about = new BAboutWindow("airCal", kSignature);
-	about->AddDescription("Calendars and to-dos for air/OS, with Google "
-		"Calendar, Google Tasks, CalDAV and Todoist.");
+	about->AddDescription(B_TRANSLATE("Calendars and to-dos for air/OS, with Google "
+		"Calendar, Google Tasks, CalDAV and Todoist."));
 	const char* authors[] = {"airos-works", nullptr};
 	about->AddAuthors(authors);
 	about->AddCopyright(2026, "airos-works");
@@ -593,7 +599,7 @@ App::CheckAlarms()
 			for (int minutes : source->alarms) {
 				Instant at = display.start - minutes * 60LL;
 				if (at > from && at <= now) {
-					std::string content = display.allDay ? "All day"
+					std::string content = display.allDay ? B_TRANSLATE("All day")
 						: Format::TimeRange(display.start, display.end);
 					if (display.start - now > 3600 || display.allDay)
 						content = Format::RelativeDay(display.startDate) + ", "
@@ -616,9 +622,9 @@ App::CheckAlarms()
 			for (int minutes : alarms) {
 				Instant at = due - minutes * 60LL;
 				if (at > from && at <= now) {
-					notes.push_back({task->title, std::string("Due ")
-						+ (task->dueHasTime ? Format::Time(task->dueTime)
-							: Format::RelativeDay(task->dueDate))});
+					notes.push_back({task->title, Format::Fill(B_TRANSLATE("Due %1"),
+						{task->dueHasTime ? Format::Time(task->dueTime)
+							: Format::RelativeDay(task->dueDate)})});
 					break;
 				}
 			}

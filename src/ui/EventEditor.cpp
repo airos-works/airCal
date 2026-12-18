@@ -35,6 +35,12 @@
 #include <map>
 #include <mutex>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "EventEditor"
+
+
 using namespace aircal;
 
 
@@ -56,13 +62,13 @@ struct RepeatChoice {
 };
 
 const RepeatChoice kRepeatChoices[] = {
-	{RepeatPreset::None, "Never"},
-	{RepeatPreset::Daily, "Every day"},
-	{RepeatPreset::Weekdays, "Every weekday"},
-	{RepeatPreset::Weekly, "Every week"},
-	{RepeatPreset::Biweekly, "Every 2 weeks"},
-	{RepeatPreset::Monthly, "Every month"},
-	{RepeatPreset::Yearly, "Every year"}
+	{RepeatPreset::None, B_TRANSLATE_MARK("Never")},
+	{RepeatPreset::Daily, B_TRANSLATE_MARK("Every day")},
+	{RepeatPreset::Weekdays, B_TRANSLATE_MARK("Every weekday")},
+	{RepeatPreset::Weekly, B_TRANSLATE_MARK("Every week")},
+	{RepeatPreset::Biweekly, B_TRANSLATE_MARK("Every 2 weeks")},
+	{RepeatPreset::Monthly, B_TRANSLATE_MARK("Every month")},
+	{RepeatPreset::Yearly, B_TRANSLATE_MARK("Every year")}
 };
 
 
@@ -260,9 +266,9 @@ BuildEditorForm(BWindow* window, BButton* remove, BButton* cancel, BButton* save
 		// state of the (hidden) desktop buttons to them.
 		namespace mk = BMobileKit;
 		auto* bar = new mk::MetalBar("editorActions");
-		auto* barCancel = new mk::MetalButton("barCancel", "Cancel",
+		auto* barCancel = new mk::MetalButton("barCancel", B_TRANSLATE("Cancel"),
 			new BMessage(*cancel->Message()));
-		auto* barSave = new mk::MetalButton("barSave", "Save",
+		auto* barSave = new mk::MetalButton("barSave", B_TRANSLATE("Save"),
 			new BMessage(*save->Message()));
 		BLayoutBuilder::Group<>(bar).Add(barCancel)
 			.Add(new mk::TitleView("editorTitle", window->Title()), 1)
@@ -311,7 +317,7 @@ ShowItemEditor(BWindow* window, float anchorX, float anchorY)
 			// Read-only: only a way back.
 			barSave->Hide();
 			if (auto* cancel = dynamic_cast<BControl*>(window->FindView("barCancel")))
-				cancel->SetLabel("Done");
+				cancel->SetLabel(B_TRANSLATE("Done"));
 		}
 		MobilizeControls(window);
 		// The shell fits the editor to its work area (above the keyboard).
@@ -507,7 +513,7 @@ AddRepeatItems(BMenu* menu, const std::string& rrule, uint32 what)
 	for (const RepeatChoice& choice : kRepeatChoices) {
 		BMessage* message = new BMessage(what);
 		message->AddInt32("preset", (int32)choice.preset);
-		BMenuItem* item = new BMenuItem(choice.label, message);
+		BMenuItem* item = new BMenuItem(B_TRANSLATE_NOCOLLECT(choice.label), message);
 		menu->AddItem(item);
 		if (choice.preset == current)
 			item->SetMarked(true);
@@ -518,7 +524,7 @@ AddRepeatItems(BMenu* menu, const std::string& rrule, uint32 what)
 		menu->AddSeparatorItem();
 		BMessage* message = new BMessage(what);
 		message->AddInt32("preset", (int32)RepeatPreset::Custom);
-		std::string label = "Custom: " + DescribeRule(rrule);
+		std::string label = Format::Fill(B_TRANSLATE("Custom: %1"), {DescribeRule(rrule)});
 		BMenuItem* item = new BMenuItem(label.c_str(), message);
 		menu->AddItem(item);
 		item->SetMarked(true);
@@ -753,7 +759,7 @@ private:
 EventEditorWindow::EventEditorWindow(const OccurrenceRef& ref,
 	const Event& event, bool isNew, const std::string& key)
 	:
-	BWindow(BRect(0, 0, 360, 400), isNew ? "New event" : "Event",
+	BWindow(BRect(0, 0, 360, 400), isNew ? B_TRANSLATE("New event") : B_TRANSLATE("Event"),
 		B_FLOATING_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
 		B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE
 			| B_ASYNCHRONOUS_CONTROLS),
@@ -821,9 +827,9 @@ EventEditorWindow::BuildLayout()
 
 	fLocation = new BTextControl("location", NULL, fEvent.location.c_str(),
 		NULL);
-	fLocation->SetToolTip("Location");
+	fLocation->SetToolTip(B_TRANSLATE("Location"));
 
-	fAllDay = new BCheckBox("allDay", "All-day", new BMessage(kMsgAllDay));
+	fAllDay = new BCheckBox("allDay", B_TRANSLATE("All-day"), new BMessage(kMsgAllDay));
 	fAllDay->SetValue(fEvent.allDay ? B_CONTROL_ON : B_CONTROL_OFF);
 
 	float dateWidth = TextWidth("Wed, Sep 30, 2026");
@@ -835,9 +841,9 @@ EventEditorWindow::BuildLayout()
 		float width = isDate ? dateWidth : timeWidth;
 		field->SetExplicitMinSize(BSize(width, B_SIZE_UNSET));
 		field->SetExplicitMaxSize(BSize(width * 1.3f, B_SIZE_UNSET));
-		field->SetToolTip(isDate ? "A date such as \"Nov 3\", \"11/3/2026\", "
-			"\"tomorrow\" or \"fri\"" : "A time such as \"9:30\", \"3pm\" or "
-			"\"15:30\"");
+		field->SetToolTip(isDate ? B_TRANSLATE("A date such as \"Nov 3\", \"11/3/2026\", "
+			"\"tomorrow\" or \"fri\"") : B_TRANSLATE("A time such as \"9:30\", \"3pm\" or "
+			"\"15:30\""));
 		return field;
 	};
 	fStartDate = makeField("startDate", true, true);
@@ -857,7 +863,7 @@ EventEditorWindow::BuildLayout()
 	AddCalendarItems(fCalendarMenu, false, fCalendarId, kMsgCalendar);
 	fCalendarField = new BMenuField("calendar", NULL, fCalendarMenu);
 
-	fZoneLabel = FieldLabel("Time zone:");
+	fZoneLabel = FieldLabel(B_TRANSLATE("Time zone:"));
 	fZoneMenu = new BPopUpMenu("zone");
 	fZoneField = new BMenuField("zone", NULL, fZoneMenu);
 	BuildZoneMenu();
@@ -867,14 +873,14 @@ EventEditorWindow::BuildLayout()
 		invitees += (invitees.empty() ? "" : ", ") + attendee;
 	fInvitees = new BTextControl("invitees", NULL, invitees.c_str(),
 		NULL);
-	fInvitees->SetToolTip("E-mail addresses, separated by commas. Google and "
+	fInvitees->SetToolTip(B_TRANSLATE("E-mail addresses, separated by commas. Google and "
 		"CalDAV servers that schedule (iCloud, Nextcloud, Fastmail) send the "
-		"invitations.");
+		"invitations."));
 
 	fUrl = new BTextControl("url", NULL, fEvent.url.c_str(), NULL);
 	fUrl->SetModificationMessage(new BMessage(kMsgUrlModified));
-	fJoin = new BButton("join", "Join", new BMessage(kMsgJoin));
-	fJoin->SetToolTip("Open the video call");
+	fJoin = new BButton("join", B_TRANSLATE("Join"), new BMessage(kMsgJoin));
+	fJoin->SetToolTip(B_TRANSLATE("Open the video call"));
 
 	fNotes = new BTextView("notes");
 	fNotes->SetWordWrap(true);
@@ -888,21 +894,21 @@ EventEditorWindow::BuildLayout()
 	fNotesScroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, lines));
 	fNotesScroll->SetExplicitPreferredSize(BSize(B_SIZE_UNSET, lines));
 
-	fDelete = new BButton("delete", "Delete", new BMessage(kMsgDelete));
-	fCancel = new BButton("cancel", "Cancel", new BMessage(kMsgCancel));
-	fSave = new BButton("save", "Save", new BMessage(kMsgSave));
+	fDelete = new BButton("delete", B_TRANSLATE("Delete"), new BMessage(kMsgDelete));
+	fCancel = new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(kMsgCancel));
+	fSave = new BButton("save", B_TRANSLATE("Save"), new BMessage(kMsgSave));
 
 	BGridView* grid = new BGridView(B_USE_DEFAULT_SPACING, B_USE_SMALL_SPACING);
 	BLayoutBuilder::Grid<> builder(grid);
 	builder
 		.Add(fAllDay, 1, 0)
-		.Add(FieldLabel("Starts:"), 0, 1)
+		.Add(FieldLabel(B_TRANSLATE("Starts:")), 0, 1)
 		.AddGroup(MobileEditor() ? B_VERTICAL : B_HORIZONTAL, B_USE_SMALL_SPACING, 1, 1)
 			.Add(fStartDate)
 			.Add(fStartTime)
 			.AddGlue()
 		.End()
-		.Add(FieldLabel("Ends:"), 0, 2)
+		.Add(FieldLabel(B_TRANSLATE("Ends:")), 0, 2)
 		.AddGroup(MobileEditor() ? B_VERTICAL : B_HORIZONTAL, B_USE_SMALL_SPACING, 1, 2)
 			.Add(fEndDate)
 			.Add(fEndTime)
@@ -910,20 +916,20 @@ EventEditorWindow::BuildLayout()
 		.End()
 		.Add(fZoneLabel, 0, 3)
 		.Add(fZoneField, 1, 3)
-		.Add(FieldLabel("Repeat:"), 0, 4)
+		.Add(FieldLabel(B_TRANSLATE("Repeat:")), 0, 4)
 		.Add(fRepeatField, 1, 4)
-		.Add(FieldLabel("Alert:"), 0, 5)
+		.Add(FieldLabel(B_TRANSLATE("Alert:")), 0, 5)
 		.Add(fAlarmField, 1, 5)
-		.Add(FieldLabel("Calendar:"), 0, 6)
+		.Add(FieldLabel(B_TRANSLATE("Calendar:")), 0, 6)
 		.Add(fCalendarField, 1, 6)
-		.Add(FieldLabel("Invitees:"), 0, 7)
+		.Add(FieldLabel(B_TRANSLATE("Invitees:")), 0, 7)
 		.Add(fInvitees, 1, 7)
-		.Add(FieldLabel("URL:"), 0, 8)
+		.Add(FieldLabel(B_TRANSLATE("URL:")), 0, 8)
 		.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING, 1, 8)
 			.Add(fUrl)
 			.Add(fJoin)
 		.End()
-		.Add(FieldLabel("Notes:", true), 0, 9)
+		.Add(FieldLabel(B_TRANSLATE("Notes:"), true), 0, 9)
 		.Add(fNotesScroll, 1, 9);
 	int row = 10;
 
@@ -932,13 +938,13 @@ EventEditorWindow::BuildLayout()
 		BStringView* organizer = new BStringView("organizer",
 			fEvent.organizer.c_str());
 		organizer->SetTruncation(B_TRUNCATE_END);
-		builder.Add(FieldLabel("Organizer:"), 0, row).Add(organizer, 1, row);
+		builder.Add(FieldLabel(B_TRANSLATE("Organizer:")), 0, row).Add(organizer, 1, row);
 		row++;
 	}
 	grid->GridLayout()->SetColumnWeight(0, 0);
 	grid->GridLayout()->SetColumnWeight(1, 1);
 
-	fReadOnlyNote = new BStringView("readOnly", "This calendar is read-only");
+	fReadOnlyNote = new BStringView("readOnly", B_TRANSLATE("This calendar is read-only"));
 	fReadOnlyNote->SetAlignment(B_ALIGN_CENTER);
 	fReadOnlyNote->SetExplicitAlignment(BAlignment(B_ALIGN_CENTER,
 		B_ALIGN_MIDDLE));
@@ -1166,11 +1172,11 @@ EventEditorWindow::OpenFieldPicker(int index)
 			std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
 			weekStart = TheApp()->Store().Prefs().weekStart;
 		}
-		PickDueDate(this, date, weekStart, reply, index == 0 ? "Starts" : "Ends");
+		PickDueDate(this, date, weekStart, reply, index == 0 ? B_TRANSLATE("Starts") : B_TRANSLATE("Ends"));
 	} else {
 		int hour = 9, minute = 0;
 		Format::ParseTime(field->Text(), hour, minute);
-		PickDueTime(this, hour, minute, reply, index == 1 ? "Start time" : "End time");
+		PickDueTime(this, hour, minute, reply, index == 1 ? B_TRANSLATE("Start time") : B_TRANSLATE("End time"));
 	}
 }
 
@@ -1211,7 +1217,7 @@ EventEditorWindow::BuildZoneMenu()
 		item->SetMarked(zone == fZone);
 		menu->AddItem(item);
 	};
-	add(fZoneMenu, "", "Local (" + LocalZone() + ")");
+	add(fZoneMenu, "", B_TRANSLATE("Local (") + LocalZone() + ")");
 	if (!fZone.empty())
 		add(fZoneMenu, fZone, fZone);
 	fZoneMenu->AddSeparatorItem();
@@ -1235,7 +1241,7 @@ EventEditorWindow::BuildZoneMenu()
 		fZoneMenu->AddItem(region.second);
 	fZoneMenu->SetLabelFromMarked(false);
 	fZoneField->MenuItem()->SetLabel(fZone.empty()
-		? ("Local (" + LocalZone() + ")").c_str() : fZone.c_str());
+		? (B_TRANSLATE("Local (") + LocalZone() + ")").c_str() : fZone.c_str());
 }
 
 
@@ -1248,7 +1254,7 @@ EventEditorWindow::ZoneChosen(const std::string& requested)
 		zone.clear();
 	fZone = zone;
 	fZoneField->MenuItem()->SetLabel(fZone.empty()
-		? ("Local (" + LocalZone() + ")").c_str() : fZone.c_str());
+		? (B_TRANSLATE("Local (") + LocalZone() + ")").c_str() : fZone.c_str());
 	for (int32 i = 0; i < fZoneMenu->CountItems(); i++) {
 		BMenuItem* item = fZoneMenu->ItemAt(i);
 		const char* value = NULL;
@@ -1333,7 +1339,7 @@ EventEditorWindow::RebuildAlarmMenu()
 void
 EventEditorWindow::ApplyReadOnly()
 {
-	SetTitle("Event (read-only)");
+	SetTitle(B_TRANSLATE("Event (read-only)"));
 	fTitle->SetEnabled(false);
 	fLocation->SetEnabled(false);
 	fAllDay->SetEnabled(false);
@@ -1367,7 +1373,7 @@ EventEditorWindow::Save()
 	Event edited = fEvent;
 	edited.title = Trim(fTitle->Text());
 	if (edited.title.empty())
-		edited.title = "New Event";
+		edited.title = B_TRANSLATE("New Event");
 	edited.location = Trim(fLocation->Text());
 	edited.url = Trim(fUrl->Text());
 	edited.notes = fNotes->Text();
@@ -1455,7 +1461,7 @@ EventEditorWindow::Save()
 		// Ends before Finish(): Quit() leaves the thread without running
 		// destructors, which would keep the store locked.
 		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(),
-			fNew ? "New event" : "Edit event");
+			fNew ? B_TRANSLATE("New event") : B_TRANSLATE("Edit event"));
 		if (!fNew && fRecurring && ruleChanged && rule.empty()
 			&& scope == EditScope::Future) {
 			// "Never" from here on: end the series and keep this one on its own.
@@ -1495,17 +1501,17 @@ EventEditorWindow::Delete()
 		if (!AskEditScope(this, true, scope))
 			return;
 	} else {
-		std::string title = fEvent.title.empty() ? "this event"
+		std::string title = fEvent.title.empty() ? B_TRANSLATE("this event")
 			: "\"" + fEvent.title + "\"";
-		std::string text = "Delete " + title + "?";
-		BAlert* alert = new BAlert("Delete event", text.c_str(), "Cancel",
-			"Delete", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		std::string text = Format::Fill(B_TRANSLATE("Delete %1?"), {title});
+		BAlert* alert = new BAlert(B_TRANSLATE("Delete event"), text.c_str(), B_TRANSLATE("Cancel"),
+			B_TRANSLATE("Delete"), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 		alert->SetShortcut(0, B_ESCAPE);
 		if (alert->Go() != 1)
 			return;
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete event");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Delete event"));
 		DeleteOccurrence(TheApp()->Store(), fRef, scope);
 	}
 	TheApp()->RequestPush(fEvent.calendarId);
@@ -1645,8 +1651,8 @@ OpenEventEditor(const OccurrenceRef& ref, const Event& draft, float anchorX,
 		if (calendar == NULL || calendar->readOnly || !calendar->events)
 			calendar = store.DefaultCalendar(false);
 		if (calendar == NULL) {
-			BAlert* alert = new BAlert("airCal", "There is no calendar to add "
-				"the event to. Add an account or a calendar first.", "OK");
+			BAlert* alert = new BAlert("airCal", B_TRANSLATE("There is no calendar to add "
+				"the event to. Add an account or a calendar first."), B_TRANSLATE("OK"));
 			alert->Go(NULL);
 			return;
 		}

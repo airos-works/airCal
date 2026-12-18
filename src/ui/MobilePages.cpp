@@ -19,6 +19,12 @@
 
 #include <vector>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "MobilePages"
+
+
 using namespace aircal;
 namespace mk = BMobileKit;
 
@@ -114,9 +120,9 @@ PageMessage(uint32 what, BView* page)
 class CalendarsPage : public MobilePage {
 public:
 	CalendarsPage(MobilePlanner* planner, const char* backLabel)
-		: MobilePage(planner, "calendarsPage", "Calendars", backLabel)
+		: MobilePage(planner, "calendarsPage", B_TRANSLATE("Calendars"), backLabel)
 	{
-		Table()->SetEmptyText("No calendars");
+		Table()->SetEmptyText(B_TRANSLATE("No calendars"));
 		Refresh();
 	}
 
@@ -136,13 +142,13 @@ public:
 			for (Calendar* calendar : calendars) {
 				auto* message = new BMessage(kCalendarVisible);
 				message->AddString("calendar", calendar->id.c_str());
-				const char* kind = calendar->events && calendar->tasks ? "Events and tasks"
-					: calendar->tasks ? "Tasks" : "Events";
+				const char* kind = calendar->events && calendar->tasks ? B_TRANSLATE("Events and tasks")
+					: calendar->tasks ? B_TRANSLATE("Tasks") : B_TRANSLATE("Events");
 				std::string detail = kind;
 				if (calendar->readOnly)
-					detail += " · read-only";
+					detail += std::string(" · ") + B_TRANSLATE("read-only");
 				if (!account->enabled)
-					detail += " · account turned off";
+					detail += std::string(" · ") + B_TRANSLATE("account turned off");
 				auto* row = AddSwitch(fTable, calendar->name.c_str(), calendar->visible,
 					message, detail.c_str());
 				row->SetGlyph(calendar->events ? mk::B_GLYPH_CLOCK : mk::B_GLYPH_FOLDER,
@@ -169,7 +175,7 @@ public:
 class AccountPage : public MobilePage {
 public:
 	AccountPage(MobilePlanner* planner, const std::string& id)
-		: MobilePage(planner, "accountPage", "Account", "Accounts"), fId(id)
+		: MobilePage(planner, "accountPage", B_TRANSLATE("Account"), B_TRANSLATE("Accounts")), fId(id)
 	{
 		Table();
 		Refresh();
@@ -200,26 +206,26 @@ public:
 		AddRow(fTable, AccountKit::SyncText(copy).c_str(),
 			detail.empty() ? nullptr : detail.c_str(), nullptr);
 		if (!local) {
-			AddSwitch(fTable, "Sync this account", copy.enabled,
+			AddSwitch(fTable, B_TRANSLATE("Sync this account"), copy.enabled,
 				new BMessage(kAccountEnabled));
 			if (copy.enabled)
-				AddRow(fTable, "Sync Now", nullptr, new BMessage(kAccountSync),
+				AddRow(fTable, B_TRANSLATE("Sync Now"), nullptr, new BMessage(kAccountSync),
 					mk::B_ROW_NO_ACCESSORY)->SetGlyph(mk::B_GLYPH_RELOAD);
 			if (AccountKit::NeedsSignIn(copy))
-				AddRow(fTable, "Sign In Again…", nullptr, new BMessage(kAccountSignIn));
+				AddRow(fTable, B_TRANSLATE("Sign In Again…"), nullptr, new BMessage(kAccountSignIn));
 		}
-		AddHeader(fTable, "Calendars and lists");
+		AddHeader(fTable, B_TRANSLATE("Calendars and lists"));
 		for (const auto& calendar : lists) {
 			auto* message = new BMessage(kCalendarVisible);
 			message->AddString("calendar", calendar.id.c_str());
 			auto* row = AddSwitch(fTable, calendar.name.c_str(), calendar.visible, message,
-				calendar.tasks && !calendar.events ? "Tasks" : nullptr);
+				calendar.tasks && !calendar.events ? B_TRANSLATE("Tasks") : nullptr);
 			row->SetGlyph(calendar.events ? mk::B_GLYPH_CLOCK : mk::B_GLYPH_FOLDER,
 				Theme::FromHex(calendar.color));
 		}
 		if (!local) {
 			AddHeader(fTable, "");
-			auto* remove = AddRow(fTable, "Remove Account", nullptr,
+			auto* remove = AddRow(fTable, B_TRANSLATE("Remove Account"), nullptr,
 				new BMessage(kAccountRemove), mk::B_ROW_NO_ACCESSORY);
 			remove->SetDestructive(true);
 		}
@@ -243,7 +249,7 @@ public:
 			}
 			case kAccountSync:
 				TheApp()->Sync().Request(fId, false);
-				mk::ShowToast(Window(), "Syncing…", mk::B_GLYPH_RELOAD);
+				mk::ShowToast(Window(), B_TRANSLATE("Syncing…"), mk::B_GLYPH_RELOAD);
 				break;
 			case kAccountSignIn:
 			{
@@ -278,7 +284,7 @@ private:
 class AccountsPage : public MobilePage {
 public:
 	AccountsPage(MobilePlanner* planner, const char* backLabel)
-		: MobilePage(planner, "accountsPage", "Accounts", backLabel)
+		: MobilePage(planner, "accountsPage", B_TRANSLATE("Accounts"), backLabel)
 	{
 		Table();
 		Refresh();
@@ -287,7 +293,7 @@ public:
 	void Refresh() override
 	{
 		TableRebuild rebuild(fTable);
-		AddHeader(fTable, "Accounts");
+		AddHeader(fTable, B_TRANSLATE("Accounts"));
 		{
 			Store& store = TheApp()->Store();
 			std::lock_guard<std::recursive_mutex> lock(store.Mutex());
@@ -301,11 +307,11 @@ public:
 					row->SetGlyph(mk::B_GLYPH_STOP, make_color(214, 48, 40));
 			}
 		}
-		AddHeader(fTable, "Add Account");
+		AddHeader(fTable, B_TRANSLATE("Add Account"));
 		struct { const char* type; const char* title; const char* detail; } kinds[] = {
-			{"google", "Google", "Google Calendar and Google Tasks"},
-			{"caldav", "CalDAV", "iCloud, Fastmail, Nextcloud, Radicale and others"},
-			{"todoist", "Todoist", "Projects and tasks"}};
+			{"google", "Google", B_TRANSLATE("Google Calendar and Google Tasks")},
+			{"caldav", "CalDAV", B_TRANSLATE("iCloud, Fastmail, Nextcloud, Radicale and others")},
+			{"todoist", "Todoist", B_TRANSLATE("Projects and tasks")}};
 		for (auto& kind : kinds) {
 			auto* add = new BMessage(kAddAccount);
 			add->AddString("type", kind.type);
@@ -344,7 +350,7 @@ struct Choice {
 class SettingsPage : public MobilePage {
 public:
 	SettingsPage(MobilePlanner* planner, const char* backLabel)
-		: MobilePage(planner, "settingsPage", "Settings", backLabel)
+		: MobilePage(planner, "settingsPage", B_TRANSLATE("Settings"), backLabel)
 	{
 		Table();
 		Refresh();
@@ -374,20 +380,20 @@ public:
 			message->AddInt32("setting", (int32)setting);
 			AddSwitch(fTable, title, on, message);
 		};
-		AddHeader(fTable, "Calendar");
-		pick(Setting::WeekStart, "Week starts on", Format::WeekdayLong(prefs.weekStart));
-		pick(Setting::DayStart, "Day starts at", Format::Hour(prefs.dayStartHour));
-		pick(Setting::Duration, "Default event length", Format::Duration(prefs.defaultDuration));
-		pick(Setting::Alarm, "Default alert", Format::AlarmText(prefs.defaultAlarm));
-		pick(Setting::Calendar, "Default calendar", calendar.empty() ? "None" : calendar);
-		pick(Setting::TaskList, "Default task list", list.empty() ? "None" : list);
-		AddHeader(fTable, "Display");
-		toggle(Setting::Use24Hour, "24-hour time", prefs.use24Hour);
-		toggle(Setting::ShowTasks, "Show tasks in calendar", prefs.showTasksInCalendar);
-		toggle(Setting::ShowCompleted, "Show completed tasks", prefs.showCompleted);
-		AddHeader(fTable, "Sync and alerts");
-		pick(Setting::SyncEvery, "Sync every", MinutesText(prefs.syncMinutes));
-		toggle(Setting::Notifications, "Notifications for alerts", prefs.notifications);
+		AddHeader(fTable, B_TRANSLATE("Calendar"));
+		pick(Setting::WeekStart, B_TRANSLATE("Week starts on"), Format::WeekdayLong(prefs.weekStart));
+		pick(Setting::DayStart, B_TRANSLATE("Day starts at"), Format::Hour(prefs.dayStartHour));
+		pick(Setting::Duration, B_TRANSLATE("Default event length"), Format::Duration(prefs.defaultDuration));
+		pick(Setting::Alarm, B_TRANSLATE("Default alert"), Format::AlarmText(prefs.defaultAlarm));
+		pick(Setting::Calendar, B_TRANSLATE("Default calendar"), calendar.empty() ? B_TRANSLATE("None") : calendar);
+		pick(Setting::TaskList, B_TRANSLATE("Default task list"), list.empty() ? B_TRANSLATE("None") : list);
+		AddHeader(fTable, B_TRANSLATE("Display"));
+		toggle(Setting::Use24Hour, B_TRANSLATE("24-hour time"), prefs.use24Hour);
+		toggle(Setting::ShowTasks, B_TRANSLATE("Show tasks in calendar"), prefs.showTasksInCalendar);
+		toggle(Setting::ShowCompleted, B_TRANSLATE("Show completed tasks"), prefs.showCompleted);
+		AddHeader(fTable, B_TRANSLATE("Sync and alerts"));
+		pick(Setting::SyncEvery, B_TRANSLATE("Sync every"), MinutesText(prefs.syncMinutes));
+		toggle(Setting::Notifications, B_TRANSLATE("Notifications for alerts"), prefs.notifications);
 	}
 
 	void MessageReceived(BMessage* message) override
@@ -429,11 +435,9 @@ public:
 private:
 	static std::string MinutesText(int minutes)
 	{
-		if (minutes == 1)
-			return "1 minute";
 		if (minutes == 60)
-			return "1 hour";
-		return std::to_string(minutes) + " minutes";
+			return B_TRANSLATE("1 hour");
+		return Format::Plural(B_TRANSLATE("{0, plural, one{# minute} other{# minutes}}"), minutes);
 	}
 
 	// The choices of a menu built by the desktop helpers (alerts, calendars).
@@ -474,31 +478,31 @@ private:
 		const char* title = "";
 		switch (setting) {
 			case Setting::WeekStart:
-				title = "Week starts on";
-				choices = {{"Sunday", 0, ""}, {"Monday", 1, ""}};
+				title = B_TRANSLATE("Week starts on");
+				choices = {{B_TRANSLATE("Sunday"), 0, ""}, {B_TRANSLATE("Monday"), 1, ""}};
 				current = prefs.weekStart;
 				break;
 			case Setting::DayStart:
-				title = "Day starts at";
+				title = B_TRANSLATE("Day starts at");
 				for (int hour = 0; hour <= 12; hour++)
 					choices.push_back({Format::Hour(hour), hour, ""});
 				current = prefs.dayStartHour;
 				break;
 			case Setting::Duration:
-				title = "Default event length";
+				title = B_TRANSLATE("Default event length");
 				for (int minutes : {15, 30, 45, 60, 90, 120})
 					choices.push_back({Format::Duration(minutes), minutes, ""});
 				current = prefs.defaultDuration;
 				break;
 			case Setting::SyncEvery:
-				title = "Sync every";
+				title = B_TRANSLATE("Sync every");
 				for (int minutes : {1, 5, 15, 30, 60})
 					choices.push_back({MinutesText(minutes), minutes, ""});
 				current = prefs.syncMinutes;
 				break;
 			case Setting::Alarm:
 			{
-				title = "Default alert";
+				title = B_TRANSLATE("Default alert");
 				auto* menu = new BPopUpMenu("alert");
 				DialogKit::AddAlarmItems(menu, prefs.defaultAlarm, 'tmp ');
 				FromMenu(menu, "minutes", choices, current, currentCalendar);
@@ -508,7 +512,7 @@ private:
 			case Setting::TaskList:
 			{
 				bool tasks = setting == Setting::TaskList;
-				title = tasks ? "Default task list" : "Default calendar";
+				title = tasks ? B_TRANSLATE("Default task list") : B_TRANSLATE("Default calendar");
 				auto* menu = new BPopUpMenu("calendar");
 				DialogKit::AddCalendarItems(menu, tasks, tasks ? list : calendar, 'tmp ');
 				FromMenu(menu, "value", choices, current, currentCalendar);
@@ -539,9 +543,9 @@ private:
 class QuickEntryPage : public MobilePage {
 public:
 	QuickEntryPage(MobilePlanner* planner, const char* backLabel, bool task)
-		: MobilePage(planner, "quickEntryPage", "New", backLabel)
+		: MobilePage(planner, "quickEntryPage", B_TRANSLATE("New"), backLabel)
 	{
-		auto* add = new mk::MetalButton("add", "Add", new BMessage(kEntryAdd));
+		auto* add = new mk::MetalButton("add", B_TRANSLATE("Add"), new BMessage(kEntryAdd));
 		SetBarButton(add);
 
 		BFont big(be_plain_font);
@@ -566,7 +570,7 @@ public:
 		fPreview->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
 		auto* hint = new BGroupView("hints", B_VERTICAL, 0);
-		for (const char* line : {"Examples:",
+		for (const char* line : {B_TRANSLATE("Examples:"),
 				"Lunch with Sam at Cafe Rio tomorrow 12:30pm",
 				"Dentist on Friday from 3-4pm alert 30 minutes before",
 				"Team sync every Monday at 9am /Work",
@@ -581,10 +585,10 @@ public:
 		fTable = new mk::TableView("entryDetails");
 		auto* event = new BMessage(kEntryDetails);
 		event->AddBool("task", false);
-		AddRow(fTable, "New Event with Details…", nullptr, event)->SetGlyph(mk::B_GLYPH_CLOCK);
+		AddRow(fTable, B_TRANSLATE("New Event with Details…"), nullptr, event)->SetGlyph(mk::B_GLYPH_CLOCK);
 		auto* todo = new BMessage(kEntryDetails);
 		todo->AddBool("task", true);
-		AddRow(fTable, "New Task with Details…", nullptr, todo)->SetGlyph(mk::B_GLYPH_CHECK);
+		AddRow(fTable, B_TRANSLATE("New Task with Details…"), nullptr, todo)->SetGlyph(mk::B_GLYPH_CHECK);
 
 		auto* form = new BGroupView("entryForm", B_VERTICAL, B_USE_SMALL_SPACING);
 		form->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
@@ -624,7 +628,7 @@ public:
 				MainWindow* owner = static_cast<MainWindow*>(Window());
 				std::string id = owner->QuickEntry(text);
 				if (!id.empty())
-					mk::ShowToast(Window(), task ? "Task added" : "Event added");
+					mk::ShowToast(Window(), task ? B_TRANSLATE("Task added") : B_TRANSLATE("Event added"));
 				fPlanner->PopPage();
 				break;
 			}
@@ -661,7 +665,7 @@ private:
 	{
 		std::string text = DialogKit::Trim(fEntry->Text());
 		if (text.empty() || text == "todo") {
-			fPreview->SetText("Type an event or a task in your own words.");
+			fPreview->SetText(B_TRANSLATE("Type an event or a task in your own words."));
 			return;
 		}
 		fPreview->SetText(Parse().Describe().c_str());

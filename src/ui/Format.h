@@ -3,6 +3,8 @@
 
 #include "core/DateTime.h"
 
+#include <cstdint>
+#include <initializer_list>
 #include <string>
 
 namespace Format {
@@ -26,6 +28,13 @@ std::string DateNumeric(const aircal::Date& d);	// "11/3/2026"
 std::string RelativeDay(const aircal::Date& d);
 std::string Duration(int minutes);		// "1 hr 30 min"
 std::string AlarmText(int minutes);		// "15 minutes before", "At time of event"
+
+// A translated sentence with "%1", "%2"... replaced by the values, in order,
+// so that translators can move them: Fill(B_TRANSLATE("Delete %1?"), {title}).
+std::string Fill(const char* text, std::initializer_list<std::string> values);
+// A translated ICU plural pattern ("{0, plural, one{# day} other{# days}}")
+// for the count.
+std::string Plural(const char* pattern, int64_t count);
 
 // Parses what people type into date/time fields: "Nov 3", "11/3/2026",
 // "2026-11-03", "tomorrow", "fri", "3pm", "15:30", "9:30 am".

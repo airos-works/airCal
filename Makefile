@@ -3,6 +3,8 @@
 #   make package      builds artifacts/aircal-<version>-<arch>.hpkg (on Haiku)
 #   make check        runs the core tests (here, on Haiku)
 #   make check-host   runs the core tests on Linux (needs ICU's dev files)
+#   make catkeys      refreshes locales/en.catkeys, the strings to translate
+#   make catalogs     compiles locales/*.catkeys into $(BUILD)/catalogs (on Haiku)
 # tools/build-cross.sh runs this Makefile with an air/OS cross SDK from Linux.
 .DEFAULT_GOAL := all
 CXX ?= g++
@@ -35,7 +37,7 @@ ICU_LIBS = -licui18n -licuuc
 CORE_LIBS = $(ICU_LIBS) -lpthread
 LIBS = -lbe -ltracker -ltranslation -llocalestub -lcurl -lnetwork $(ICU_LIBS)
 
-.PHONY: all package check check-host integration-host icon clean
+.PHONY: all package check check-host integration-host icon clean catkeys catalogs
 
 all: $(BUILD)/airCal
 
@@ -62,6 +64,27 @@ $(BUILD)/aircal_tests: $(TEST_OBJ) $(CORE_OBJ)
 
 check: $(BUILD)/aircal_tests
 	$(BUILD)/aircal_tests $(FILTER)
+
+# Localization: the UI's strings go through B_TRANSLATE; catalogs install to
+# data/locale/catalogs/$(CATALOG_SIG)/<language>.catalog. From Linux, run
+# catkeys with COLLECTCATKEYS=true and collect $(BUILD)/airCal.pre on Haiku.
+CATALOG_SIG = x-vnd.airos-airCal
+COLLECTCATKEYS ?= collectcatkeys
+LINKCATKEYS ?= linkcatkeys
+
+catkeys:
+	mkdir -p $(BUILD) locales
+	for f in $(APP_SRC); do \
+		$(CXX) -E -DB_COLLECTING_CATKEYS $(CPPFLAGS) $(HAIKU_CPPFLAGS) -std=c++17 $$f || exit 1; \
+	done > $(BUILD)/airCal.pre
+	$(COLLECTCATKEYS) -w -s $(CATALOG_SIG) -o locales/en.catkeys $(BUILD)/airCal.pre
+
+catalogs:
+	mkdir -p $(BUILD)/catalogs
+	for f in $(filter-out locales/en.catkeys,$(wildcard locales/*.catkeys)); do \
+		lang=$$(basename $$f .catkeys); \
+		$(LINKCATKEYS) -s $(CATALOG_SIG) -l $$lang -o $(BUILD)/catalogs/$$lang.catalog $$f || exit 1; \
+	done
 
 check-host:
 	$(MAKE) BUILD=build-host CXX=g++ CXXFLAGS="-O1 -g -fsanitize=address,undefined" \

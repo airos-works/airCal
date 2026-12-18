@@ -14,6 +14,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "MonthView"
+
+
 using namespace aircal;
 
 namespace {
@@ -345,7 +351,8 @@ MonthView::Draw(BRect update)
 			if (fMore[week * 7 + d] > 0) {
 				SetFont(&small);
 				SetHighColor(Theme::SecondaryText());
-				std::string more = "+" + std::to_string(fMore[week * 7 + d]) + " more";
+				std::string more = Format::Fill(B_TRANSLATE("+%1 more"),
+					{std::to_string(fMore[week * 7 + d])});
 				DrawString(more.c_str(), BPoint(cell.left + 8, cell.bottom - 5));
 			}
 			SetDrawingMode(B_OP_COPY);
@@ -539,7 +546,7 @@ MonthView::MouseUp(BPoint where)
 			std::string calendar;
 			{
 				std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Move task");
+				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Move task"));
 				Task* task = store.FindTask(item.task.taskId);
 				if (task != nullptr && task->dueDate != target) {
 					Task edited = *task;

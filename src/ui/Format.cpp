@@ -5,6 +5,13 @@
 #include <cstdlib>
 #include <vector>
 
+#include <Catalog.h>
+#include <StringFormat.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "Format"
+
+
 using aircal::Date;
 using aircal::Instant;
 
@@ -14,13 +21,13 @@ namespace {
 
 bool sUse24Hour = false;
 
-const char* kWeekdaysShort[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-const char* kWeekdaysLong[] = {"Sunday", "Monday", "Tuesday", "Wednesday",
-	"Thursday", "Friday", "Saturday"};
-const char* kMonthsShort[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
-	"Aug", "Sep", "Oct", "Nov", "Dec"};
-const char* kMonthsLong[] = {"January", "February", "March", "April", "May",
-	"June", "July", "August", "September", "October", "November", "December"};
+const char* kWeekdaysShort[] = {B_TRANSLATE_MARK("Sun"), B_TRANSLATE_MARK("Mon"), B_TRANSLATE_MARK("Tue"), B_TRANSLATE_MARK("Wed"), B_TRANSLATE_MARK("Thu"), B_TRANSLATE_MARK("Fri"), B_TRANSLATE_MARK("Sat")};
+const char* kWeekdaysLong[] = {B_TRANSLATE_MARK("Sunday"), B_TRANSLATE_MARK("Monday"), B_TRANSLATE_MARK("Tuesday"), B_TRANSLATE_MARK("Wednesday"),
+	B_TRANSLATE_MARK("Thursday"), B_TRANSLATE_MARK("Friday"), B_TRANSLATE_MARK("Saturday")};
+const char* kMonthsShort[] = {B_TRANSLATE_MARK_CONTEXT("Jan", "Short month"), B_TRANSLATE_MARK_CONTEXT("Feb", "Short month"), B_TRANSLATE_MARK_CONTEXT("Mar", "Short month"), B_TRANSLATE_MARK_CONTEXT("Apr", "Short month"), B_TRANSLATE_MARK_CONTEXT("May", "Short month"), B_TRANSLATE_MARK_CONTEXT("Jun", "Short month"), B_TRANSLATE_MARK_CONTEXT("Jul", "Short month"),
+	B_TRANSLATE_MARK_CONTEXT("Aug", "Short month"), B_TRANSLATE_MARK_CONTEXT("Sep", "Short month"), B_TRANSLATE_MARK_CONTEXT("Oct", "Short month"), B_TRANSLATE_MARK_CONTEXT("Nov", "Short month"), B_TRANSLATE_MARK_CONTEXT("Dec", "Short month")};
+const char* kMonthsLong[] = {B_TRANSLATE_MARK("January"), B_TRANSLATE_MARK("February"), B_TRANSLATE_MARK("March"), B_TRANSLATE_MARK("April"), B_TRANSLATE_MARK("May"),
+	B_TRANSLATE_MARK("June"), B_TRANSLATE_MARK("July"), B_TRANSLATE_MARK("August"), B_TRANSLATE_MARK("September"), B_TRANSLATE_MARK("October"), B_TRANSLATE_MARK("November"), B_TRANSLATE_MARK("December")};
 
 
 std::string
@@ -95,7 +102,7 @@ Hour(int hour)
 		return buffer;
 	}
 	if (hour % 24 == 12)
-		return "Noon";
+		return B_TRANSLATE("Noon");
 	int h = hour % 12;
 	if (h == 0)
 		h = 12;
@@ -116,11 +123,19 @@ TimeRange(Instant start, Instant end)
 }
 
 
-std::string WeekdayShort(int w) { return kWeekdaysShort[((w % 7) + 7) % 7]; }
-std::string WeekdayLong(int w) { return kWeekdaysLong[((w % 7) + 7) % 7]; }
-std::string WeekdayLetter(int w) { return std::string(1, kWeekdaysShort[((w % 7) + 7) % 7][0]); }
-std::string MonthShort(int m) { return kMonthsShort[(m + 11) % 12]; }
-std::string MonthLong(int m) { return kMonthsLong[(m + 11) % 12]; }
+std::string WeekdayShort(int w) { return B_TRANSLATE_NOCOLLECT(kWeekdaysShort[((w % 7) + 7) % 7]); }
+std::string WeekdayLong(int w) { return B_TRANSLATE_NOCOLLECT(kWeekdaysLong[((w % 7) + 7) % 7]); }
+std::string WeekdayLetter(int w)
+{
+	// the first character, which may take several bytes in UTF-8
+	std::string name = WeekdayShort(w);
+	size_t length = 1;
+	while (length < name.size() && (name[length] & 0xC0) == 0x80)
+		length++;
+	return name.substr(0, length);
+}
+std::string MonthShort(int m) { return B_TRANSLATE_NOCOLLECT_CONTEXT(kMonthsShort[(m + 11) % 12], "Short month"); }
+std::string MonthLong(int m) { return B_TRANSLATE_NOCOLLECT(kMonthsLong[(m + 11) % 12]); }
 
 
 std::string
@@ -163,12 +178,39 @@ RelativeDay(const Date& d)
 	Date today = aircal::Today();
 	int64_t delta = d.DayNumber() - today.DayNumber();
 	if (delta == 0)
-		return "Today";
+		return B_TRANSLATE("Today");
 	if (delta == 1)
-		return "Tomorrow";
+		return B_TRANSLATE("Tomorrow");
 	if (delta == -1)
-		return "Yesterday";
+		return B_TRANSLATE("Yesterday");
 	return DateMedium(d);
+}
+
+
+std::string
+Fill(const char* text, std::initializer_list<std::string> values)
+{
+	std::string result;
+	for (const char* p = text; *p != '\0'; p++) {
+		if (p[0] == '%' && p[1] >= '1' && p[1] <= '9'
+			&& (size_t)(p[1] - '1') < values.size()) {
+			result += *(values.begin() + (p[1] - '1'));
+			p++;
+		} else
+			result += *p;
+	}
+	return result;
+}
+
+
+std::string
+Plural(const char* pattern, int64_t count)
+{
+	BString text;
+	BStringFormat format(pattern);
+	if (format.InitCheck() != B_OK || format.Format(text, count) != B_OK)
+		return std::to_string(count);
+	return text.String();
 }
 
 
@@ -176,13 +218,15 @@ std::string
 Duration(int minutes)
 {
 	if (minutes < 60)
-		return std::to_string(minutes) + " min";
+		return Fill(B_TRANSLATE_COMMENT("%1 min", "duration in minutes"),
+			{std::to_string(minutes)});
 	if (minutes % 1440 == 0)
-		return std::to_string(minutes / 1440) + (minutes == 1440 ? " day" : " days");
-	std::string text = std::to_string(minutes / 60) + " hr";
-	if (minutes % 60 != 0)
-		text += " " + std::to_string(minutes % 60) + " min";
-	return text;
+		return Plural(B_TRANSLATE("{0, plural, one{# day} other{# days}}"), minutes / 1440);
+	if (minutes % 60 == 0)
+		return Fill(B_TRANSLATE_COMMENT("%1 hr", "duration in hours"),
+			{std::to_string(minutes / 60)});
+	return Fill(B_TRANSLATE_COMMENT("%1 hr %2 min", "duration in hours and minutes"),
+		{std::to_string(minutes / 60), std::to_string(minutes % 60)});
 }
 
 
@@ -190,19 +234,20 @@ std::string
 AlarmText(int minutes)
 {
 	if (minutes < 0)
-		return "None";
+		return B_TRANSLATE("None");
 	if (minutes == 0)
-		return "At time of event";
+		return B_TRANSLATE("At time of event");
 	if (minutes % 10080 == 0)
-		return std::to_string(minutes / 10080)
-			+ (minutes == 10080 ? " week before" : " weeks before");
+		return Plural(B_TRANSLATE("{0, plural, one{# week before} other{# weeks before}}"),
+			minutes / 10080);
 	if (minutes % 1440 == 0)
-		return std::to_string(minutes / 1440)
-			+ (minutes == 1440 ? " day before" : " days before");
+		return Plural(B_TRANSLATE("{0, plural, one{# day before} other{# days before}}"),
+			minutes / 1440);
 	if (minutes % 60 == 0)
-		return std::to_string(minutes / 60)
-			+ (minutes == 60 ? " hour before" : " hours before");
-	return std::to_string(minutes) + " minutes before";
+		return Plural(B_TRANSLATE("{0, plural, one{# hour before} other{# hours before}}"),
+			minutes / 60);
+	return Plural(B_TRANSLATE("{0, plural, one{# minute before} other{# minutes before}}"),
+		minutes);
 }
 
 

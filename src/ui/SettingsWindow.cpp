@@ -16,6 +16,12 @@
 
 #include <map>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "SettingsWindow"
+
+
 using namespace aircal;
 using namespace DialogKit;
 
@@ -70,11 +76,9 @@ ChoiceField(const char* name, uint32 what, const std::vector<int>& values,
 std::string
 MinutesText(int minutes)
 {
-	if (minutes == 1)
-		return "1 minute";
 	if (minutes == 60)
-		return "1 hour";
-	return std::to_string(minutes) + " minutes";
+		return B_TRANSLATE("1 hour");
+	return Format::Plural(B_TRANSLATE("{0, plural, one{# minute} other{# minutes}}"), minutes);
 }
 
 
@@ -97,7 +101,7 @@ private:
 
 SettingsWindow::SettingsWindow()
 	:
-	BWindow(BRect(0, 0, 400, 300), "airCal Settings", B_TITLED_WINDOW_LOOK,
+	BWindow(BRect(0, 0, 400, 300), B_TRANSLATE("airCal settings"), B_TITLED_WINDOW_LOOK,
 		B_NORMAL_WINDOW_FEEL, B_NOT_ZOOMABLE | B_NOT_RESIZABLE
 			| B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE
 			| B_ASYNCHRONOUS_CONTROLS)
@@ -118,7 +122,7 @@ SettingsWindow::SettingsWindow()
 	}
 
 	BMenuField* weekStart = ChoiceField("weekStart", kMsgWeekStart, {0, 1},
-		{"Sunday", "Monday"}, prefs.weekStart);
+		{B_TRANSLATE("Sunday"), B_TRANSLATE("Monday")}, prefs.weekStart);
 
 	std::vector<int> hours;
 	std::vector<std::string> hourLabels;
@@ -155,37 +159,37 @@ SettingsWindow::SettingsWindow()
 	BMenuField* syncEvery = ChoiceField("syncEvery", kMsgSyncEvery, intervals,
 		intervalLabels, prefs.syncMinutes);
 
-	fUse24Hour = new BCheckBox("use24", "24-hour time",
+	fUse24Hour = new BCheckBox("use24", B_TRANSLATE("24-hour time"),
 		new BMessage(kMsgUse24Hour));
 	fUse24Hour->SetValue(prefs.use24Hour);
-	fShowTasks = new BCheckBox("showTasks", "Show tasks in calendar",
+	fShowTasks = new BCheckBox("showTasks", B_TRANSLATE("Show tasks in calendar"),
 		new BMessage(kMsgShowTasks));
 	fShowTasks->SetValue(prefs.showTasksInCalendar);
-	fShowCompleted = new BCheckBox("showCompleted", "Show completed tasks",
+	fShowCompleted = new BCheckBox("showCompleted", B_TRANSLATE("Show completed tasks"),
 		new BMessage(kMsgShowCompleted));
 	fShowCompleted->SetValue(prefs.showCompleted);
-	fNotifications = new BCheckBox("notifications", "Notifications for alerts",
+	fNotifications = new BCheckBox("notifications", B_TRANSLATE("Notifications for alerts"),
 		new BMessage(kMsgNotifications));
 	fNotifications->SetValue(prefs.notifications);
 
-	BButton* close = new BButton("close", "Close", new BMessage(kMsgClose));
+	BButton* close = new BButton("close", B_TRANSLATE("Close"), new BMessage(kMsgClose));
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.AddGrid(B_USE_DEFAULT_SPACING, B_USE_SMALL_SPACING)
-			.Add(FieldLabel("Week starts on:"), 0, 0)
+			.Add(FieldLabel(B_TRANSLATE("Week starts on:")), 0, 0)
 			.Add(weekStart, 1, 0)
-			.Add(FieldLabel("Day starts at:"), 0, 1)
+			.Add(FieldLabel(B_TRANSLATE("Day starts at:")), 0, 1)
 			.Add(dayStart, 1, 1)
-			.Add(FieldLabel("Default event length:"), 0, 2)
+			.Add(FieldLabel(B_TRANSLATE("Default event length:")), 0, 2)
 			.Add(duration, 1, 2)
-			.Add(FieldLabel("Default alert:"), 0, 3)
+			.Add(FieldLabel(B_TRANSLATE("Default alert:")), 0, 3)
 			.Add(alarm, 1, 3)
-			.Add(FieldLabel("Default calendar:"), 0, 4)
+			.Add(FieldLabel(B_TRANSLATE("Default calendar:")), 0, 4)
 			.Add(calendar, 1, 4)
-			.Add(FieldLabel("Default task list:"), 0, 5)
+			.Add(FieldLabel(B_TRANSLATE("Default task list:")), 0, 5)
 			.Add(list, 1, 5)
-			.Add(FieldLabel("Sync every:"), 0, 6)
+			.Add(FieldLabel(B_TRANSLATE("Sync every:")), 0, 6)
 			.Add(syncEvery, 1, 6)
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))

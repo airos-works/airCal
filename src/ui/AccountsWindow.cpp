@@ -44,6 +44,12 @@
 #include <thread>
 #include <unistd.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "AccountsWindow"
+
+
 using namespace aircal;
 using namespace DialogKit;
 
@@ -87,7 +93,7 @@ TypeLabel(AccountType type)
 {
 	switch (type) {
 		case AccountType::Local:
-			return "On My Computer";
+			return B_TRANSLATE("On My Computer");
 		case AccountType::Google:
 			return "Google";
 		case AccountType::CalDAV:
@@ -103,21 +109,23 @@ std::string
 SyncText(const Account& account)
 {
 	if (account.type == AccountType::Local)
-		return "Stored on this computer";
+		return B_TRANSLATE("Stored on this computer");
 	if (!account.enabled)
-		return "Turned off";
+		return B_TRANSLATE("Turned off");
 	if (!account.lastError.empty())
 		return account.lastError;
 	if (account.lastSync == 0)
-		return "Not synced yet";
+		return B_TRANSLATE("Not synced yet");
 	Instant age = Now() - account.lastSync;
 	if (age < 60)
-		return "Synced just now";
+		return B_TRANSLATE("Synced just now");
 	if (age < 3600)
-		return "Synced " + std::to_string(age / 60) + " min ago";
+		return Format::Plural(B_TRANSLATE("{0, plural, one{Synced # minute ago} other{Synced # minutes ago}}"),
+			age / 60);
 	if (age < 86400)
-		return "Synced " + std::to_string(age / 3600) + " hr ago";
-	return "Synced " + Format::DateShort(LocalDate(account.lastSync));
+		return Format::Plural(B_TRANSLATE("{0, plural, one{Synced # hour ago} other{Synced # hours ago}}"),
+			age / 3600);
+	return Format::Fill(B_TRANSLATE("Synced %1"), {Format::DateShort(LocalDate(account.lastSync))});
 }
 
 
@@ -276,7 +284,7 @@ CommitAccount(AccountType type, const SignInResult& result,
 
 	Credentials credentials = result.credentials;
 	if (!credentials.Save(app->Secrets(), id))
-		throw SyncError("airCal could not store the sign-in credentials.");
+		throw SyncError(B_TRANSLATE("airCal could not store the sign-in credentials."));
 
 	{
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
@@ -368,7 +376,7 @@ SignInWindow::SignInWindow(const char* title, const std::string& key,
 	fReauthId(reauthId)
 {
 	fStatus = new InfoText("status", "");
-	fCancel = new BButton("cancel", "Cancel", new BMessage(kMsgCancelSignIn));
+	fCancel = new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(kMsgCancelSignIn));
 	fForm = new BGroupView("signInForm", B_VERTICAL, B_USE_DEFAULT_SPACING);
 	if (MobileEditor()) {
 		auto* bar = new BMobileKit::MetalBar("signInBar");
@@ -460,7 +468,7 @@ SignInWindow::Start(Job job, const std::string& status)
 		} catch (const std::exception& exception) {
 			error = exception.what();
 		} catch (...) {
-			error = "Something went wrong.";
+			error = B_TRANSLATE("Something went wrong.");
 		}
 		if (error.empty() && *cancelled)
 			error = "Cancelled";
@@ -478,7 +486,7 @@ SignInWindow::CancelJob()
 {
 	if (fCancelFlag)
 		*fCancelFlag = true;
-	ShowStatus("Cancelling" B_UTF8_ELLIPSIS, false);
+	ShowStatus(B_TRANSLATE("Cancelling" B_UTF8_ELLIPSIS), false);
 }
 
 
@@ -582,21 +590,21 @@ private:
 GoogleSignInWindow::GoogleSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add Google account" : "Sign in to Google",
+	SignInWindow(reauthId.empty() ? B_TRANSLATE("Add Google account") : B_TRANSLATE("Sign in to Google"),
 		key, reauthId)
 {
-	InfoText* intro = new InfoText("intro", "airCal opens Google's sign-in "
+	InfoText* intro = new InfoText("intro", B_TRANSLATE("airCal opens Google's sign-in "
 		"page in your web browser. Allow airCal to see and edit your calendars "
-		"and tasks there; airCal continues on its own afterwards.");
+		"and tasks there; airCal continues on its own afterwards."));
 
-	InfoText* help = new InfoText("help", "Create a Desktop app OAuth client "
+	InfoText* help = new InfoText("help", B_TRANSLATE("Create a Desktop app OAuth client "
 		"in Google Cloud Console with the Google Calendar API and Google Tasks "
-		"API enabled (see the README).", true);
-	fClientIdField = new BTextControl("clientId", "Client ID:", "", NULL);
-	fClientSecretField = new BTextControl("clientSecret", "Client secret:", "",
+		"API enabled (see the README)."), true);
+	fClientIdField = new BTextControl("clientId", B_TRANSLATE("Client ID:"), "", NULL);
+	fClientSecretField = new BTextControl("clientSecret", B_TRANSLATE("Client secret:"), "",
 		NULL);
 	fClientSecretField->TextView()->HideTyping(true);
-	fSaveClient = new BButton("saveClient", "Save client",
+	fSaveClient = new BButton("saveClient", B_TRANSLATE("Save client"),
 		new BMessage(kMsgSaveClient));
 
 	fSetup = new BGroupView(B_VERTICAL, B_USE_SMALL_SPACING);
@@ -612,7 +620,7 @@ GoogleSignInWindow::GoogleSignInWindow(const std::string& key,
 		.End();
 
 	fClientNote = new InfoText("clientNote", "", true);
-	fSignIn = new BButton("signIn", "Sign in with Google",
+	fSignIn = new BButton("signIn", B_TRANSLATE("Sign in with Google"),
 		new BMessage(kMsgSignIn));
 
 	BLayoutBuilder::Group<>(fForm)
@@ -639,7 +647,7 @@ GoogleSignInWindow::UpdateClient()
 	fHasClient = FindGoogleClient(TheApp()->SettingsRoot(), fClientId,
 		fClientSecret, &source);
 	if (fHasClient)
-		fClientNote->SetMessage("Using the OAuth client from " + source + ".",
+		fClientNote->SetMessage(Format::Fill(B_TRANSLATE("Using the OAuth client from %1."), {source}),
 			false);
 	SetVisible(fSetup, !fHasClient);
 	SetNoteVisible(fClientNote, fHasClient);
@@ -656,7 +664,7 @@ GoogleSignInWindow::SaveClient()
 	std::string id = Trim(fClientIdField->Text());
 	std::string secret = Trim(fClientSecretField->Text());
 	if (id.empty()) {
-		ShowStatus("Enter the client ID of your Desktop app OAuth client.",
+		ShowStatus(B_TRANSLATE("Enter the client ID of your Desktop app OAuth client."),
 			true);
 		fClientIdField->MakeFocus(true);
 		return;
@@ -681,7 +689,7 @@ GoogleSignInWindow::SaveClient()
 			unlink(temporary.c_str());
 	}
 	if (!ok) {
-		ShowStatus("Could not write " + path + ": " + strerror(errno), true);
+		ShowStatus(Format::Fill(B_TRANSLATE("Could not write %1: %2"), {path, strerror(errno)}), true);
 		return;
 	}
 	ShowStatus("", false);
@@ -708,7 +716,7 @@ GoogleSignInWindow::SignIn()
 			return std::string("Cancelled");
 		accountId = CommitAccount(AccountType::Google, result, base, reauthId);
 		return std::string();
-	}, "Waiting for you to sign in in your web browser" B_UTF8_ELLIPSIS);
+	}, B_TRANSLATE("Waiting for you to sign in in your web browser" B_UTF8_ELLIPSIS));
 }
 
 
@@ -748,19 +756,19 @@ struct ServerPreset {
 };
 
 const ServerPreset kServerPresets[] = {
-	{"Custom", "", ""},
+	{B_TRANSLATE_MARK("Custom"), "", ""},
 	{"iCloud", "https://caldav.icloud.com",
-		"iCloud needs an app-specific password: create one at appleid.apple.com "
-		"under Sign-In and Security " B_UTF8_ELLIPSIS " App-Specific Passwords."},
+		B_TRANSLATE_MARK("iCloud needs an app-specific password: create one at appleid.apple.com "
+		"under Sign-In and Security " B_UTF8_ELLIPSIS " App-Specific Passwords.")},
 	{"Fastmail", "https://caldav.fastmail.com",
-		"Fastmail needs an app password with CalDAV access (Settings "
-		"\xE2\x86\x92 Privacy & Security \xE2\x86\x92 App passwords)."},
+		B_TRANSLATE_MARK("Fastmail needs an app password with CalDAV access (Settings "
+		"\xE2\x86\x92 Privacy & Security \xE2\x86\x92 App passwords).")},
 	{"Nextcloud", "https://<host>/remote.php/dav",
-		"Replace <host> with the address of your Nextcloud server. With "
-		"two-factor sign-in, use an app password."},
+		B_TRANSLATE_MARK("Replace <host> with the address of your Nextcloud server. With "
+		"two-factor sign-in, use an app password.")},
 	{"Yahoo", "https://caldav.calendar.yahoo.com",
-		"Yahoo needs an app password (Account Security \xE2\x86\x92 Generate "
-		"app password)."}
+		B_TRANSLATE_MARK("Yahoo needs an app password (Account Security \xE2\x86\x92 Generate "
+		"app password).")}
 };
 
 
@@ -789,8 +797,8 @@ private:
 CalDavSignInWindow::CalDavSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add CalDAV account"
-		: "Sign in to CalDAV", key, reauthId)
+	SignInWindow(reauthId.empty() ? B_TRANSLATE("Add CalDAV account")
+		: B_TRANSLATE("Sign in to CalDAV"), key, reauthId)
 {
 	std::string server;
 	std::string user;
@@ -808,21 +816,21 @@ CalDavSignInWindow::CalDavSignInWindow(const std::string& key,
 	for (size_t i = 0; i < B_COUNT_OF(kServerPresets); i++) {
 		BMessage* message = new BMessage(kMsgPreset);
 		message->AddInt32("index", (int32)i);
-		BMenuItem* item = new BMenuItem(kServerPresets[i].label, message);
+		BMenuItem* item = new BMenuItem(B_TRANSLATE_NOCOLLECT(kServerPresets[i].label), message);
 		presets->AddItem(item);
 		if (i == 0)
 			item->SetMarked(true);
 	}
-	fPresetField = new BMenuField("preset", "Service:", presets);
-	fServer = new BTextControl("server", "Server:", server.c_str(), NULL);
+	fPresetField = new BMenuField("preset", B_TRANSLATE("Service:"), presets);
+	fServer = new BTextControl("server", B_TRANSLATE("Server:"), server.c_str(), NULL);
 	fServer->SetExplicitMinSize(BSize(280, B_SIZE_UNSET));
 	InfoText* serverHint = new InfoText("serverHint",
 		"https://caldav.example.com or iCloud: https://caldav.icloud.com", true);
-	fUser = new BTextControl("user", "User name:", user.c_str(), NULL);
-	fPassword = new BTextControl("password", "Password:", "", NULL);
+	fUser = new BTextControl("user", B_TRANSLATE("User name:"), user.c_str(), NULL);
+	fPassword = new BTextControl("password", B_TRANSLATE("Password:"), "", NULL);
 	fPassword->TextView()->HideTyping(true);
 	fPresetNote = new InfoText("presetNote", "", true);
-	fSignIn = new BButton("signIn", "Sign in", new BMessage(kMsgSignIn));
+	fSignIn = new BButton("signIn", B_TRANSLATE("Sign in"), new BMessage(kMsgSignIn));
 
 	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
@@ -862,7 +870,7 @@ CalDavSignInWindow::PresetChosen(int index)
 	const ServerPreset& preset = kServerPresets[index];
 	if (preset.server[0] != '\0')
 		fServer->SetText(preset.server);
-	fPresetNote->SetMessage(preset.note, false);
+	fPresetNote->SetMessage(B_TRANSLATE_NOCOLLECT(preset.note), false);
 	SetNoteVisible(fPresetNote, preset.note[0] != '\0');
 	std::string text = fServer->Text();
 	size_t host = text.find("<host>");
@@ -881,7 +889,7 @@ CalDavSignInWindow::SignIn()
 	std::string user = Trim(fUser->Text());
 	std::string password = fPassword->Text();
 	if (server.empty() || server.find('<') != std::string::npos) {
-		ShowStatus("Enter the address of your CalDAV server.", true);
+		ShowStatus(B_TRANSLATE("Enter the address of your CalDAV server."), true);
 		fServer->MakeFocus(true);
 		return;
 	}
@@ -889,7 +897,7 @@ CalDavSignInWindow::SignIn()
 		server = "https://" + server;
 	std::string host = HostOf(server);
 	if (host.empty()) {
-		ShowStatus("That server address is not valid.", true);
+		ShowStatus(B_TRANSLATE("That server address is not valid."), true);
 		fServer->MakeFocus(true);
 		return;
 	}
@@ -935,7 +943,7 @@ CalDavSignInWindow::SignIn()
 		std::string error;
 		try {
 			if (!credentials.Save(secrets, id))
-				throw SyncError("airCal could not store the password.");
+				throw SyncError(B_TRANSLATE("airCal could not store the password."));
 			std::unique_ptr<Provider> provider
 				= CreateProvider(AccountType::CalDAV);
 			SyncContext context(store, app->Http(), secrets, cancelled);
@@ -955,7 +963,7 @@ CalDavSignInWindow::SignIn()
 			std::lock_guard<std::recursive_mutex> lock(store.Mutex());
 			Account* account = store.FindAccount(id);
 			if (account == NULL)
-				return std::string("The account was removed meanwhile.");
+				return std::string(B_TRANSLATE("The account was removed meanwhile."));
 			account->enabled = true;
 			account->lastSync = Now();
 			account->lastError.clear();
@@ -963,7 +971,7 @@ CalDavSignInWindow::SignIn()
 		store.Changed();
 		accountId = id;
 		return std::string();
-	}, "Connecting to " + host + B_UTF8_ELLIPSIS);
+	}, Format::Fill(B_TRANSLATE("Connecting to %1" B_UTF8_ELLIPSIS), {host}));
 }
 
 
@@ -1020,21 +1028,21 @@ private:
 TodoistSignInWindow::TodoistSignInWindow(const std::string& key,
 	const std::string& reauthId)
 	:
-	SignInWindow(reauthId.empty() ? "Add Todoist account"
-		: "Sign in to Todoist", key, reauthId)
+	SignInWindow(reauthId.empty() ? B_TRANSLATE("Add Todoist account")
+		: B_TRANSLATE("Sign in to Todoist"), key, reauthId)
 {
-	InfoText* intro = new InfoText("intro", "Sign in to Todoist in your web "
-		"browser, or connect with your personal API token.");
-	fSignIn = new BButton("signIn", "Sign in with Todoist",
+	InfoText* intro = new InfoText("intro", B_TRANSLATE("Sign in to Todoist in your web "
+		"browser, or connect with your personal API token."));
+	fSignIn = new BButton("signIn", B_TRANSLATE("Sign in with Todoist"),
 		new BMessage(kMsgSignIn));
 
-	fToken = new BTextControl("token", "API token:", "",
+	fToken = new BTextControl("token", B_TRANSLATE("API token:"), "",
 		new BMessage(kMsgConnectToken));
 	fToken->TextView()->HideTyping(true);
-	fConnect = new BButton("connect", "Connect", new BMessage(kMsgConnectToken));
-	InfoText* help = new InfoText("help", "Find it in Todoist: Settings "
+	fConnect = new BButton("connect", B_TRANSLATE("Connect"), new BMessage(kMsgConnectToken));
+	InfoText* help = new InfoText("help", B_TRANSLATE("Find it in Todoist: Settings "
 		"\xE2\x86\x92 Integrations \xE2\x86\x92 Developer \xE2\x86\x92 API "
-		"token", true);
+		"token"), true);
 
 	BLayoutBuilder::Group<>(fForm)
 		.SetInsets(B_USE_WINDOW_SPACING)
@@ -1074,7 +1082,7 @@ TodoistSignInWindow::SignIn()
 			return std::string("Cancelled");
 		accountId = CommitAccount(AccountType::Todoist, result, base, reauthId);
 		return std::string();
-	}, "Waiting for you to sign in in your web browser" B_UTF8_ELLIPSIS);
+	}, B_TRANSLATE("Waiting for you to sign in in your web browser" B_UTF8_ELLIPSIS));
 }
 
 
@@ -1083,7 +1091,7 @@ TodoistSignInWindow::Connect()
 {
 	std::string token = Trim(fToken->Text());
 	if (token.empty()) {
-		ShowStatus("Paste your Todoist API token first.", true);
+		ShowStatus(B_TRANSLATE("Paste your Todoist API token first."), true);
 		fToken->MakeFocus(true);
 		return;
 	}
@@ -1098,7 +1106,7 @@ TodoistSignInWindow::Connect()
 			return std::string("Cancelled");
 		accountId = CommitAccount(AccountType::Todoist, result, base, reauthId);
 		return std::string();
-	}, "Checking the token" B_UTF8_ELLIPSIS);
+	}, B_TRANSLATE("Checking the token" B_UTF8_ELLIPSIS));
 }
 
 
@@ -1254,11 +1262,12 @@ public:
 		fVisible(calendar.visible)
 	{
 		if (calendar.events && calendar.tasks)
-			fKind = "events and tasks";
+			fKind = calendar.readOnly ? B_TRANSLATE("events and tasks, read-only")
+				: B_TRANSLATE("events and tasks");
 		else if (calendar.tasks)
-			fKind = "tasks";
-		if (calendar.readOnly)
-			fKind += fKind.empty() ? "read-only" : ", read-only";
+			fKind = calendar.readOnly ? B_TRANSLATE("tasks, read-only") : B_TRANSLATE("tasks");
+		else if (calendar.readOnly)
+			fKind = B_TRANSLATE("read-only");
 	}
 
 	const std::string& Id() const { return fId; }
@@ -1375,7 +1384,7 @@ private:
 
 AccountsWindow::AccountsWindow()
 	:
-	BWindow(BRect(0, 0, 680, 420), "Accounts", B_TITLED_WINDOW_LOOK,
+	BWindow(BRect(0, 0, 680, 420), B_TRANSLATE("Accounts"), B_TITLED_WINDOW_LOOK,
 		B_NORMAL_WINDOW_FEEL, B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS
 			| B_CLOSE_ON_ESCAPE | B_ASYNCHRONOUS_CONTROLS)
 {
@@ -1386,14 +1395,14 @@ AccountsWindow::AccountsWindow()
 	listScroll->SetExplicitMinSize(BSize(230, 260));
 	listScroll->SetExplicitPreferredSize(BSize(250, 320));
 
-	BMenu* addMenu = new BMenu("Add account");
+	BMenu* addMenu = new BMenu(B_TRANSLATE("Add account"));
 	addMenu->SetRadioMode(false);
 	addMenu->SetLabelFromMarked(false);
-	addMenu->AddItem(new BMenuItem("Google" B_UTF8_ELLIPSIS,
+	addMenu->AddItem(new BMenuItem(B_TRANSLATE("Google" B_UTF8_ELLIPSIS),
 		new BMessage(kMsgAddGoogle)));
-	addMenu->AddItem(new BMenuItem("CalDAV" B_UTF8_ELLIPSIS,
+	addMenu->AddItem(new BMenuItem(B_TRANSLATE("CalDAV" B_UTF8_ELLIPSIS),
 		new BMessage(kMsgAddCalDav)));
-	addMenu->AddItem(new BMenuItem("Todoist" B_UTF8_ELLIPSIS,
+	addMenu->AddItem(new BMenuItem(B_TRANSLATE("Todoist" B_UTF8_ELLIPSIS),
 		new BMessage(kMsgAddTodoist)));
 	BMenuField* addField = new BMenuField("add", NULL, addMenu);
 
@@ -1573,7 +1582,7 @@ AccountsWindow::BuildDetails(const std::string& accountId)
 		Account* found = store.FindAccount(accountId);
 		if (found == NULL) {
 			BStringView* empty = new BStringView("empty",
-				"Add an account to sync calendars and tasks.");
+				B_TRANSLATE("Add an account to sync calendars and tasks."));
 			empty->SetAlignment(B_ALIGN_CENTER);
 			empty->SetExplicitAlignment(BAlignment(B_ALIGN_CENTER,
 				B_ALIGN_MIDDLE));
@@ -1613,7 +1622,7 @@ AccountsWindow::BuildDetails(const std::string& accountId)
 	if (!local && account.enabled && !account.lastError.empty())
 		fStatus->SetHighColor(ErrorColor());
 
-	BCheckBox* enabled = new BCheckBox("enabled", "Enabled",
+	BCheckBox* enabled = new BCheckBox("enabled", B_TRANSLATE("Enabled"),
 		new BMessage(kMsgEnabled));
 	enabled->SetValue(account.enabled ? B_CONTROL_ON : B_CONTROL_OFF);
 
@@ -1624,17 +1633,17 @@ AccountsWindow::BuildDetails(const std::string& accountId)
 		false, true);
 	listScroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, 140));
 
-	BButton* syncNow = new BButton("syncNow", "Sync now",
+	BButton* syncNow = new BButton("syncNow", B_TRANSLATE("Sync now"),
 		new BMessage(kMsgSyncAccount));
 	syncNow->SetEnabled(account.enabled);
-	fSignInAgain = new BButton("signInAgain", "Sign in again",
+	fSignInAgain = new BButton("signInAgain", B_TRANSLATE("Sign in again"),
 		new BMessage(kMsgSignInAgain));
-	BButton* remove = new BButton("remove", "Remove account" B_UTF8_ELLIPSIS,
+	BButton* remove = new BButton("remove", B_TRANSLATE("Remove account" B_UTF8_ELLIPSIS),
 		new BMessage(kMsgRemoveAccount));
 
 	BStringView* calendarsLabel = new BStringView("calendarsLabel",
-		calendars.empty() ? "No calendars or lists yet"
-			: "Calendars and lists (click to show or hide):");
+		calendars.empty() ? B_TRANSLATE("No calendars or lists yet")
+			: B_TRANSLATE("Calendars and lists (click to show or hide):"));
 
 	// Labels report their text width as their maximum: let them fill the
 	// column instead (a fractional text width otherwise ends in "…").
@@ -1741,7 +1750,7 @@ AccountsWindow::MessageReceived(BMessage* message)
 			if (!id.empty()) {
 				TheApp()->Sync().Request(id, false);
 				if (fStatus != NULL)
-					fStatus->SetText("Syncing" B_UTF8_ELLIPSIS);
+					fStatus->SetText(B_TRANSLATE("Syncing" B_UTF8_ELLIPSIS));
 			}
 			break;
 		}
@@ -1887,11 +1896,11 @@ Remove(const std::string& id)
 			return false;
 		name = account->name;
 	}
-	std::string text = "Remove the account \"" + name + "\"?\n\nIts calendars, "
+	std::string text = Format::Fill(B_TRANSLATE("Remove the account \"%1\"?\n\nIts calendars, "
 		"events and tasks are removed from airCal. Nothing is deleted on the "
-		"server.";
-	BAlert* alert = new BAlert("Remove account", text.c_str(), "Cancel",
-		"Remove", NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		"server."), {name});
+	BAlert* alert = new BAlert(B_TRANSLATE("Remove account"), text.c_str(), B_TRANSLATE("Cancel"),
+		B_TRANSLATE("Remove"), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	if (alert->Go() != 1)
 		return false;

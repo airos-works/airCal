@@ -20,6 +20,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "TasksView"
+
+
 using namespace aircal;
 
 namespace {
@@ -105,7 +111,7 @@ private:
 // --- FilterBar ------------------------------------------------------------------------
 
 static const char* kFilters[] = {"today", "upcoming", "all", "completed"};
-static const char* kFilterNames[] = {"Today", "Upcoming", "All", "Completed"};
+static const char* kFilterNames[] = {B_TRANSLATE_MARK("Today"), B_TRANSLATE_MARK("Upcoming"), B_TRANSLATE_MARK("All"), B_TRANSLATE_MARK("Completed")};
 
 
 FilterBar::FilterBar(TasksView* owner)
@@ -127,7 +133,7 @@ FilterBar::Draw(BRect update)
 	float x = 16;
 	SetDrawingMode(B_OP_ALPHA);
 	for (int i = 0; i < 4; i++) {
-		float width = StringWidth(kFilterNames[i]) + 24;
+		float width = StringWidth(B_TRANSLATE_NOCOLLECT(kFilterNames[i])) + 24;
 		BRect part(x, 8, x + width, bounds.bottom - 6);
 		fParts[i] = part;
 		bool selected = fOwner->Filter() == kFilters[i];
@@ -136,7 +142,7 @@ FilterBar::Draw(BRect update)
 		else
 			Drawing::FillRound(this, part, part.Height() / 2, Theme::Control());
 		SetHighColor(selected ? Theme::AccentText() : Theme::Text());
-		DrawString(kFilterNames[i], BPoint(part.left + 12, Drawing::Baseline(font, part)));
+		DrawString(B_TRANSLATE_NOCOLLECT(kFilterNames[i]), BPoint(part.left + 12, Drawing::Baseline(font, part)));
 		x += width + 8;
 	}
 	if (fOwner->Filter().compare(0, 5, "list:") == 0) {
@@ -243,8 +249,8 @@ TaskBody::Draw(BRect update)
 	if (fRows.empty()) {
 		SetFont(&font);
 		SetHighColor(Theme::TertiaryText());
-		const char* text = fOwner->Filter() == "completed" ? "No completed tasks"
-			: "Nothing to do. Add a task above, or type \"todo ...\" in the sidebar.";
+		const char* text = fOwner->Filter() == "completed" ? B_TRANSLATE("No completed tasks")
+			: B_TRANSLATE("Nothing to do. Add a task above, or type \"todo ...\" in the sidebar.");
 		SetDrawingMode(B_OP_ALPHA);
 		DrawString(text, BPoint((bounds.Width() - StringWidth(text)) / 2, 80));
 		SetDrawingMode(B_OP_COPY);
@@ -433,7 +439,7 @@ TasksView::TasksView()
 		fFilter = TheApp()->Store().Prefs().taskFilter;
 	}
 	fBar = new FilterBar(this);
-	fAdd = new HintField("addTask", "Add a task", new BMessage(kMsgAddTask), nullptr,
+	fAdd = new HintField("addTask", B_TRANSLATE("Add a task"), new BMessage(kMsgAddTask), nullptr,
 		HintField::kPlus);
 	fBody = new TaskBody(this);
 	fScroll = new BScrollView("taskScroll", fBody, 0, false, true, B_NO_BORDER);
@@ -494,7 +500,7 @@ TasksView::SetFilter(const std::string& filter)
 void
 TasksView::Title(std::string& bold, std::string& light) const
 {
-	bold = "Tasks";
+	bold = B_TRANSLATE("Tasks");
 	if (fFilter.compare(0, 5, "list:") == 0) {
 		std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
 		Calendar* list = TheApp()->Store().FindCalendar(fFilter.substr(5));
@@ -503,7 +509,7 @@ TasksView::Title(std::string& bold, std::string& light) const
 	}
 	for (int i = 0; i < 4; i++) {
 		if (fFilter == kFilters[i])
-			light = kFilterNames[i];
+			light = B_TRANSLATE_NOCOLLECT(kFilterNames[i]);
 	}
 }
 
@@ -517,13 +523,15 @@ TasksView::Reload()
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
 		showCompleted = store.Prefs().showCompleted;
 	}
-	std::string placeholder = "Add a task to ";
+	std::string placeholder;
 	{
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
 		Calendar* list = fFilter.compare(0, 5, "list:") == 0
 			? store.FindCalendar(fFilter.substr(5)) : store.DefaultCalendar(true);
-		placeholder += list != nullptr ? "\"" + list->name + "\"" : "a list";
-		placeholder += " — e.g. \"Call Sam tomorrow 3pm !!\"";
+		placeholder = list != nullptr
+			? Format::Fill(B_TRANSLATE("Add a task to \"%1\" — e.g. \"Call Sam tomorrow 3pm !!\""),
+				{list->name})
+			: B_TRANSLATE("Add a task to a list — e.g. \"Call Sam tomorrow 3pm !!\"");
 	}
 	fAdd->SetHint(placeholder.c_str());
 
@@ -550,12 +558,12 @@ TasksView::Reload()
 		for (auto& task : tasks)
 			(task.dueDate < today ? overdue : due).push_back(task);
 		if (!overdue.empty()) {
-			section("Overdue", Theme::Failure());
+			section(B_TRANSLATE("Overdue"), Theme::Failure());
 			for (auto& task : overdue)
 				add(task);
 		}
 		if (!due.empty() || overdue.empty()) {
-			section("Today · " + Format::DateMedium(today), Theme::Text());
+			section(Format::Fill(B_TRANSLATE("Today · %1"), {Format::DateMedium(today)}), Theme::Text());
 			for (auto& task : due)
 				add(task);
 		}
@@ -570,7 +578,7 @@ TasksView::Reload()
 				current = date;
 				first = false;
 				if (task.dueDate < today)
-					section("Overdue", Theme::Failure());
+					section(B_TRANSLATE("Overdue"), Theme::Failure());
 				else
 					section(Format::RelativeDay(date) + (date == today || date
 						== today.AddDays(1) ? " · " + Format::DateMedium(date) : ""),
@@ -588,7 +596,7 @@ TasksView::Reload()
 			}
 		}
 		if (!done.empty())
-			section("Completed", Theme::SecondaryText());
+			section(B_TRANSLATE("Completed"), Theme::SecondaryText());
 		for (auto& task : done)
 			add(task);
 	} else {
@@ -664,7 +672,7 @@ TasksView::MessageReceived(BMessage* message)
 			std::string calendarId;
 			{
 				std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "New task");
+				aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("New task"));
 				Calendar* list = fFilter.compare(0, 5, "list:") == 0
 					? store.FindCalendar(fFilter.substr(5)) : nullptr;
 				if (list == nullptr || list->readOnly)

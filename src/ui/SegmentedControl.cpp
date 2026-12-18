@@ -7,6 +7,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "SegmentedControl"
+
+
 namespace {
 
 const float kRadius = 3.0f;
@@ -68,7 +74,7 @@ SegmentedControl::PreferredSize()
 	// a segment is as wide as a button around the widest label
 	float padding = ceilf(be_control_look->DefaultLabelSpacing() * 1.75f);
 	float segment = ceilf(widest) + 2 * padding;
-	BButton probe("probe", "Day", nullptr);
+	BButton probe("probe", B_TRANSLATE("Day"), nullptr);
 	probe.SetFont(&font);
 	float width, height;
 	probe.GetPreferredSize(&width, &height);

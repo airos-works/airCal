@@ -27,6 +27,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "TaskEditor"
+
+
 using namespace aircal;
 using namespace DialogKit;
 
@@ -55,12 +61,12 @@ struct PriorityChoice {
 };
 
 const PriorityChoice kPriorities[] = {
-	{0, "None"}, {1, "Low"}, {2, "Medium"}, {3, "High"}, {4, "Urgent"}
+	{0, B_TRANSLATE_MARK("None")}, {1, B_TRANSLATE_MARK("Low")}, {2, B_TRANSLATE_MARK("Medium")}, {3, B_TRANSLATE_MARK("High")}, {4, B_TRANSLATE_MARK("Urgent")}
 };
 
 // Todoist shows p1 (most urgent) .. p4 (none).
 const PriorityChoice kTodoistPriorities[] = {
-	{0, "None"}, {2, "Priority 3"}, {3, "Priority 2"}, {4, "Priority 1"}
+	{0, B_TRANSLATE_MARK("None")}, {2, B_TRANSLATE_MARK("Priority 3")}, {3, B_TRANSLATE_MARK("Priority 2")}, {4, B_TRANSLATE_MARK("Priority 1")}
 };
 
 
@@ -181,7 +187,7 @@ private:
 TaskEditorWindow::TaskEditorWindow(const Task& task, bool isNew,
 	const std::string& key)
 	:
-	BWindow(BRect(0, 0, 340, 360), isNew ? "New task" : "Task",
+	BWindow(BRect(0, 0, 340, 360), isNew ? B_TRANSLATE("New task") : B_TRANSLATE("Task"),
 		B_FLOATING_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
 		B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE
 			| B_ASYNCHRONOUS_CONTROLS),
@@ -205,7 +211,7 @@ TaskEditorWindow::TaskEditorWindow(const Task& task, bool isNew,
 	UpdateForList();
 
 	if (fReadOnly) {
-		SetTitle("Task (read-only)");
+		SetTitle(B_TRANSLATE("Task (read-only)"));
 		for (BControl* control : std::initializer_list<BControl*>{fTitle,
 				fHasDue, fDueDate, fHasTime, fDueTime, fRepeatText, fLabels,
 				fCompleted, fSave})
@@ -246,12 +252,12 @@ TaskEditorWindow::BuildLayout()
 	AddCalendarItems(fListMenu, true, fListId, kMsgList);
 	fListField = new BMenuField("list", NULL, fListMenu);
 
-	fHasDue = new BCheckBox("hasDue", "Due", new BMessage(kMsgHasDue));
+	fHasDue = new BCheckBox("hasDue", B_TRANSLATE("Due"), new BMessage(kMsgHasDue));
 	fHasDue->SetValue(fTask.hasDue ? B_CONTROL_ON : B_CONTROL_OFF);
 	fDate = fTask.hasDue ? fTask.dueDate : Today();
 	fDueDate = new BButton("dueDate", NULL, new BMessage(kMsgChooseDate));
 
-	fHasTime = new BCheckBox("hasTime", "Time", new BMessage(kMsgHasTime));
+	fHasTime = new BCheckBox("hasTime", B_TRANSLATE("Time"), new BMessage(kMsgHasTime));
 	fHasTime->SetValue(fTask.hasDue && fTask.dueHasTime ? B_CONTROL_ON
 		: B_CONTROL_OFF);
 	if (fTask.hasDue && fTask.dueHasTime) {
@@ -261,26 +267,26 @@ TaskEditorWindow::BuildLayout()
 	}
 	fDueTime = new BButton("dueTime", NULL, new BMessage(kMsgChooseTime));
 
-	fRepeatLabel = FieldLabel("Repeat:");
+	fRepeatLabel = FieldLabel(B_TRANSLATE("Repeat:"));
 	fRepeatMenu = new BPopUpMenu("repeat");
 	AddRepeatItems(fRepeatMenu, fTask.rrule, kMsgRepeat);
 	fRepeatField = new BMenuField("repeat", NULL, fRepeatMenu);
 
-	fRepeatTextLabel = FieldLabel("Repeat (Todoist):");
+	fRepeatTextLabel = FieldLabel(B_TRANSLATE("Repeat (Todoist):"));
 	fRepeatText = new BTextControl("repeatText", NULL,
 		fTask.recurring ? fTask.dueString.c_str() : "", NULL);
-	fRepeatText->SetToolTip("How Todoist repeats the task, for example "
+	fRepeatText->SetToolTip(B_TRANSLATE("How Todoist repeats the task, for example "
 		"\"every monday\", \"every 2 weeks\" or \"every workday at 9am\". "
-		"Leave it empty for no repeat.");
+		"Leave it empty for no repeat."));
 
-	fPriorityLabel = FieldLabel("Priority:");
+	fPriorityLabel = FieldLabel(B_TRANSLATE("Priority:"));
 	fPriorityMenu = new BPopUpMenu("priority");
 	fPriorityField = new BMenuField("priority", NULL, fPriorityMenu);
 
-	fLabelsLabel = FieldLabel("Labels:");
+	fLabelsLabel = FieldLabel(B_TRANSLATE("Labels:"));
 	fLabels = new BTextControl("labels", NULL,
 		JoinLabels(fTask.labels).c_str(), NULL);
-	fLabels->SetToolTip("Separate labels with commas");
+	fLabels->SetToolTip(B_TRANSLATE("Separate labels with commas"));
 
 	fAlarmMenu = new BPopUpMenu("alert");
 	AddAlarmItems(fAlarmMenu, fAlarm, kMsgAlarm);
@@ -299,21 +305,21 @@ TaskEditorWindow::BuildLayout()
 	notesScroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, lines));
 	notesScroll->SetExplicitPreferredSize(BSize(B_SIZE_UNSET, lines));
 
-	fCompleted = new BCheckBox("completed", "Completed", NULL);
+	fCompleted = new BCheckBox("completed", B_TRANSLATE("Completed"), NULL);
 	fCompleted->SetValue(fTask.completed ? B_CONTROL_ON : B_CONTROL_OFF);
 
-	fReadOnlyNote = new BStringView("readOnly", "This list is read-only");
+	fReadOnlyNote = new BStringView("readOnly", B_TRANSLATE("This list is read-only"));
 	fReadOnlyNote->SetAlignment(B_ALIGN_CENTER);
 	fReadOnlyNote->SetExplicitAlignment(BAlignment(B_ALIGN_CENTER,
 		B_ALIGN_MIDDLE));
 
-	fDelete = new BButton("delete", "Delete", new BMessage(kMsgDelete));
-	fCancel = new BButton("cancel", "Cancel", new BMessage(kMsgCancel));
-	fSave = new BButton("save", "Save", new BMessage(kMsgSave));
+	fDelete = new BButton("delete", B_TRANSLATE("Delete"), new BMessage(kMsgDelete));
+	fCancel = new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(kMsgCancel));
+	fSave = new BButton("save", B_TRANSLATE("Save"), new BMessage(kMsgSave));
 
 	BGridView* grid = new BGridView(B_USE_DEFAULT_SPACING, B_USE_SMALL_SPACING);
 	BLayoutBuilder::Grid<>(grid)
-		.Add(FieldLabel("List:"), 0, 0)
+		.Add(FieldLabel(B_TRANSLATE("List:")), 0, 0)
 		.Add(fListField, 1, 0)
 		.Add(fHasDue, 0, 1)
 		.Add(fDueDate, 1, 1)
@@ -323,13 +329,13 @@ TaskEditorWindow::BuildLayout()
 		.Add(fRepeatField, 1, 3)
 		.Add(fRepeatTextLabel, 0, 4)
 		.Add(fRepeatText, 1, 4)
-		.Add(FieldLabel("Alert:"), 0, 5)
+		.Add(FieldLabel(B_TRANSLATE("Alert:")), 0, 5)
 		.Add(fAlarmField, 1, 5)
 		.Add(fPriorityLabel, 0, 6)
 		.Add(fPriorityField, 1, 6)
 		.Add(fLabelsLabel, 0, 7)
 		.Add(fLabels, 1, 7)
-		.Add(FieldLabel("Notes:", true), 0, 8)
+		.Add(FieldLabel(B_TRANSLATE("Notes:"), true), 0, 8)
 		.Add(notesScroll, 1, 8)
 		.Add(fCompleted, 1, 9);
 	grid->GridLayout()->SetColumnWeight(0, 0);
@@ -389,7 +395,7 @@ TaskEditorWindow::RebuildPriorityMenu()
 	for (size_t i = 0; i < count; i++) {
 		BMessage* message = new BMessage(kMsgPriority);
 		message->AddInt32("priority", choices[i].value);
-		BMenuItem* item = new BMenuItem(choices[i].label, message);
+		BMenuItem* item = new BMenuItem(B_TRANSLATE_NOCOLLECT(choices[i].label), message);
 		fPriorityMenu->AddItem(item);
 		if (choices[i].value == shown)
 			item->SetMarked(true);
@@ -403,11 +409,11 @@ TaskEditorWindow::UpdateDueControls()
 	bool due = fHasDue->Value() == B_CONTROL_ON;
 	bool editable = !fReadOnly;
 	fDueDate->SetEnabled(editable);
-	fDueDate->SetLabel(due ? DateFieldText(fDate).c_str() : "Choose date…");
+	fDueDate->SetLabel(due ? DateFieldText(fDate).c_str() : B_TRANSLATE("Choose date…"));
 	fHasTime->SetEnabled(editable && due);
 	fDueTime->SetEnabled(editable && due && fType != AccountType::Google);
 	fDueTime->SetLabel(fHasTime->Value() == B_CONTROL_ON && due
-		? TimeFieldText(fHour, fMinute).c_str() : "Choose time…");
+		? TimeFieldText(fHour, fMinute).c_str() : B_TRANSLATE("Choose time…"));
 	fAlarmField->SetEnabled(editable && due);
 }
 
@@ -421,7 +427,7 @@ TaskEditorWindow::Save()
 	Task edited = fTask;
 	edited.title = Trim(fTitle->Text());
 	if (edited.title.empty())
-		edited.title = "New Task";
+		edited.title = B_TRANSLATE("New Task");
 	edited.notes = fNotes->Text();
 	edited.calendarId = fListId;
 
@@ -480,7 +486,7 @@ TaskEditorWindow::Save()
 		edited.created = Now();
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), fNew ? "New task" : "Edit task");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), fNew ? B_TRANSLATE("New task") : B_TRANSLATE("Edit task"));
 		if (fNew && completed) {
 			edited.completed = true;
 			edited.completedAt = Now();
@@ -504,16 +510,16 @@ TaskEditorWindow::Delete()
 {
 	if (fNew || fReadOnly)
 		return;
-	std::string title = fTask.title.empty() ? "this task"
+	std::string title = fTask.title.empty() ? B_TRANSLATE("this task")
 		: "\"" + fTask.title + "\"";
-	std::string text = "Delete " + title + "?";
-	BAlert* alert = new BAlert("Delete task", text.c_str(), "Cancel", "Delete",
+	std::string text = Format::Fill(B_TRANSLATE("Delete %1?"), {title});
+	BAlert* alert = new BAlert(B_TRANSLATE("Delete task"), text.c_str(), B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"),
 		NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	if (alert->Go() != 1)
 		return;
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete task");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Delete task"));
 		TheApp()->Store().DeleteTask(fTask.id);
 	}
 	TheApp()->RequestPush(fTask.calendarId);
@@ -659,8 +665,8 @@ OpenTaskEditor(const std::string& taskId, const Task& draft, float anchorX,
 			if (list == NULL || list->readOnly || !list->tasks)
 				list = store.DefaultCalendar(true);
 			if (list == NULL) {
-				BAlert* alert = new BAlert("airCal", "There is no task list to "
-					"add the task to. Add an account or a list first.", "OK");
+				BAlert* alert = new BAlert("airCal", B_TRANSLATE("There is no task list to "
+					"add the task to. Add an account or a list first."), B_TRANSLATE("OK"));
 				alert->Go(NULL);
 				return;
 			}

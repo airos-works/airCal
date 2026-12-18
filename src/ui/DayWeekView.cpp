@@ -18,6 +18,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "DayWeekView"
+
+
 using namespace aircal;
 
 namespace {
@@ -568,7 +574,7 @@ DayHeader::Draw(BRect update)
 		for (int d = 0; d < days; d++) {
 			if (fHidden[d] == 0)
 				continue;
-			std::string more = "+" + std::to_string(fHidden[d]) + " more";
+			std::string more = Format::Fill(B_TRANSLATE("+%1 more"), {std::to_string(fHidden[d])});
 			BRect frame(fOwner->ColumnLeft(d, width) + 4,
 				laneTop + (kMaxLanes - 1) * kLaneHeight + 1,
 				fOwner->ColumnLeft(d, width) + columnWidth - 4,

@@ -10,6 +10,12 @@
 
 #include <OS.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "EditScope"
+
+
 using aircal::EditScope;
 
 namespace {
@@ -44,7 +50,7 @@ private:
 
 ScopeWindow::ScopeWindow(BWindow* parent, bool deleting)
 	:
-	BWindow(BRect(0, 0, 300, 160), deleting ? "Delete event" : "Save event",
+	BWindow(BRect(0, 0, 300, 160), deleting ? B_TRANSLATE("Delete event") : B_TRANSLATE("Save event"),
 		B_MODAL_WINDOW_LOOK, parent != NULL ? B_MODAL_SUBSET_WINDOW_FEEL
 			: B_MODAL_APP_WINDOW_FEEL,
 		B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_NOT_CLOSABLE
@@ -55,20 +61,20 @@ ScopeWindow::ScopeWindow(BWindow* parent, bool deleting)
 	if (parent != NULL)
 		AddToSubset(parent);
 
-	BStringView* title = new BStringView("title", "This is a repeating event.");
+	BStringView* title = new BStringView("title", B_TRANSLATE("This is a repeating event."));
 	title->SetFont(be_bold_font);
 	BStringView* question = new BStringView("question", deleting
-		? "Delete only this occurrence, or the series?"
-		: "Save the changes for this occurrence only, or for the series?");
+		? B_TRANSLATE("Delete only this occurrence, or the series?")
+		: B_TRANSLATE("Save the changes for this occurrence only, or for the series?"));
 
-	BButton* thisOne = new BButton("this", deleting ? "Delete this event"
-		: "Save for this event", new BMessage(kMsgThis));
+	BButton* thisOne = new BButton("this", deleting ? B_TRANSLATE("Delete this event")
+		: B_TRANSLATE("Save for this event"), new BMessage(kMsgThis));
 	BButton* future = new BButton("future", deleting
-		? "Delete all future events" : "Save for future events",
+		? B_TRANSLATE("Delete all future events") : B_TRANSLATE("Save for future events"),
 		new BMessage(kMsgFuture));
-	BButton* all = new BButton("all", deleting ? "Delete all events"
-		: "Save for all events", new BMessage(kMsgAll));
-	BButton* cancel = new BButton("cancel", "Cancel",
+	BButton* all = new BButton("all", deleting ? B_TRANSLATE("Delete all events")
+		: B_TRANSLATE("Save for all events"), new BMessage(kMsgAll));
+	BButton* cancel = new BButton("cancel", B_TRANSLATE("Cancel"),
 		new BMessage(kMsgCancelScope));
 	for (BButton* button : {thisOne, future, all})
 		button->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));

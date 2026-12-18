@@ -6,6 +6,12 @@
 
 #include <MobileKit.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "DateNavigator"
+
+
 using namespace aircal;
 namespace mk = BMobileKit;
 
@@ -175,8 +181,8 @@ DateNavigator::DateNavigator(const Date& date, bool month, int weekStart,
 		mk::B_ROUNDED_BUTTON, mk::B_GLYPH_ARROW_BACK);
 	auto* next = new mk::MetalButton("next", NULL, new BMessage(kNext),
 		mk::B_ROUNDED_BUTTON, mk::B_GLYPH_ARROW_FORWARD);
-	previous->SetToolTip("Previous");
-	next->SetToolTip("Next");
+	previous->SetToolTip(B_TRANSLATE("Previous"));
+	next->SetToolTip(B_TRANSLATE("Next"));
 	fTitle = new mk::TitleView("period");
 	BLayoutBuilder::Group<>(bar).Add(previous).Add(fTitle, 1).Add(next);
 	fTiles = new DateTiles(this);

@@ -1,0 +1,467 @@
+1	English	x-vnd.airos-airCal	1254183342
+That server address is not valid.	AccountsWindow		That server address is not valid.
+events and tasks	AccountsWindow		events and tasks
+Alert:	TaskEditor		Alert:
+Previous	DateNavigator		Previous
+Type an event or a task in your own words.	MobilePages		Type an event or a task in your own words.
+Synced just now	AccountsWindow		Synced just now
+\nClick to sync now (Command-R).	HeaderView		\nClick to sync now (Command-R).
+Save the changes for this occurrence only, or for the series?	EditScope		Save the changes for this occurrence only, or for the series?
+Delete event	MainWindow		Delete event
+Day	SegmentedControl		Day
+Checking the token…	AccountsWindow		Checking the token…
+Completed	TaskEditor		Completed
+{0, plural, one{# minute} other{# minutes}}	SettingsWindow		{0, plural, one{# minute} other{# minutes}}
+Default alert:	SettingsWindow		Default alert:
+Year	HeaderView		Year
+Edit selection	MainWindow		Edit selection
+Delete %1?	TaskEditor		Delete %1?
+Delete event	EventEditor		Delete event
+Day	MainWindow		Day
+Monday	MobilePages		Monday
+Every weekday	EventEditor		Every weekday
+Month (Command-3)	HeaderView		Month (Command-3)
+Priority 1	TaskEditor		Priority 1
+Create	SidebarView		Create
+Custom	AccountsWindow		Custom
+Delete task	TaskEditor		Delete task
+Friday	Format		Friday
+Add	MobilePages		Add
+Calendars	MobilePlanner		Calendars
+Cancel	DuePicker		Cancel
+Week starts on	MobilePages		Week starts on
+Task	TaskEditor		Task
+Save event	EditScope		Save event
+Year (Command-4)	HeaderView		Year (Command-4)
+Edit event	EventEditor		Edit event
+iCloud, Fastmail, Nextcloud, Radicale and others	MobilePages		iCloud, Fastmail, Nextcloud, Radicale and others
+Separate labels with commas	TaskEditor		Separate labels with commas
+User name:	AccountsWindow		User name:
+No results	SidebarView		No results
+Use for new tasks	SidebarView		Use for new tasks
+Wed	Format		Wed
+Your calendars and task lists	SidebarView		Your calendars and task lists
+Done	EventEditor		Done
+Thu	Format		Thu
+Year	MainWindow		Year
+Day (Command-1)	HeaderView		Day (Command-1)
+None	TaskEditor		None
+Wednesday	Format		Wednesday
+There is no task list to add this to.	MainWindow		There is no task list to add this to.
+Sync this account	MobilePages		Sync this account
+Cancel	EditScope		Cancel
+Add Account	MobilePages		Add Account
+Ends:	EventEditor		Ends:
+Add account…	SidebarView		Add account…
+Syncing…	MainWindow		Syncing…
+Edit task	TaskEditor		Edit task
+Every week	EventEditor		Every week
+No due date	MobilePlanner		No due date
+{0, plural, one{# minute before} other{# minutes before}}	Format		{0, plural, one{# minute before} other{# minutes before}}
+Tasks (Command-5)	HeaderView		Tasks (Command-5)
+A date such as \"Nov 3\", \"11/3/2026\", \"tomorrow\" or \"fri\"	EventEditor		A date such as \"Nov 3\", \"11/3/2026\", \"tomorrow\" or \"fri\"
+Every day	EventEditor		Every day
+Accounts…	MainWindow		Accounts…
+Delete only this occurrence, or the series?	EditScope		Delete only this occurrence, or the series?
+Add subtask…	MainWindow		Add subtask…
+No results	MobilePlanner		No results
+Something went wrong.	AccountsWindow		Something went wrong.
+The account was removed meanwhile.	AccountsWindow		The account was removed meanwhile.
+Quick entry	MainWindow		Quick entry
+Delete task	MainWindow		Delete task
+Results for “	SidebarView		Results for “
+Synced %1	MainWindow		Synced %1
+Overdue	TasksView		Overdue
+24-hour time	MobilePages		24-hour time
+Tue	Format		Tue
+Syncing…	MobilePages		Syncing…
+Choose date…	TaskEditor		Choose date…
+Enter the address of your CalDAV server.	AccountsWindow		Enter the address of your CalDAV server.
+airCal settings	SettingsWindow		airCal settings
+Delete event	EditScope		Delete event
+Save	TaskEditor		Save
+Complete task	MainWindow		Complete task
+Sync Now	MobilePages		Sync Now
+New Task	TaskEditor		New Task
+Add Google account…	MainWindow		Add Google account…
+Show sidebar	MainWindow		Show sidebar
+events and tasks, read-only	AccountsWindow		events and tasks, read-only
+Show completed tasks	MainWindow		Show completed tasks
+%1 hr %2 min	Format	duration in hours and minutes	%1 hr %2 min
+Repeat:	TaskEditor		Repeat:
+Apr	Short month		Apr
+Completed	TasksView		Completed
+read-only	MobilePages		read-only
+Accounts…	SidebarView		Accounts…
+A time such as \"9:30\", \"3pm\" or \"15:30\"	EventEditor		A time such as \"9:30\", \"3pm\" or \"15:30\"
+Syncing…	AccountsWindow		Syncing…
+No events	SidebarView		No events
+Add an account to sync calendars and tasks.	AccountsWindow		Add an account to sync calendars and tasks.
+View	MainWindow		View
+New event	EventEditor		New event
+New task	TaskEditor		New task
+Tuesday	Format		Tuesday
+Task (read-only)	TaskEditor		Task (read-only)
+Account	MobilePages		Account
+Starts:	EventEditor		Starts:
+Add a task to \"%1\" — e.g. \"Call Sam tomorrow 3pm !!\"	TasksView		Add a task to \"%1\" — e.g. \"Call Sam tomorrow 3pm !!\"
+Save for all events	EditScope		Save for all events
+Mark as not completed	MainWindow		Mark as not completed
+No calendars	MobilePages		No calendars
+April	Format		April
+Today	Format		Today
+Save client	AccountsWindow		Save client
+airCal could not store the sign-in credentials.	AccountsWindow		airCal could not store the sign-in credentials.
+Due date	DuePicker		Due date
+Edit task	MainWindow		Edit task
+Show completed tasks	SettingsWindow		Show completed tasks
+%1 hr	Format	duration in hours	%1 hr
+Oct	Short month		Oct
+Never	EventEditor		Never
+Stored on this computer	AccountsWindow		Stored on this computer
+Week	MobilePlanner		Week
+Open the video call	EventEditor		Open the video call
+Save for this event	EditScope		Save for this event
+Service:	AccountsWindow		Service:
+Redo	MainWindow		Redo
+1 hour	SettingsWindow		1 hour
+New task	HeaderView		New task
+Sunday	SettingsWindow		Sunday
+All	TasksView		All
+Starts	EventEditor		Starts
+May	Format		May
+All-day	EventEditor		All-day
+Today	DuePicker		Today
+There is no task list to add the task to. Add an account or a list first.	TaskEditor		There is no task list to add the task to. Add an account or a list first.
+Upcoming	TasksView		Upcoming
+Change due date	MainWindow		Change due date
+Close	SettingsWindow		Close
+{0, plural, one{# minute} other{# minutes}}	MobilePages		{0, plural, one{# minute} other{# minutes}}
+Sign in	AccountsWindow		Sign in
+Events	MobilePlanner		Events
++%1 more	MonthView		+%1 more
+Cancel	EventEditor		Cancel
+All day	App		All day
+Show tasks in calendar	MobilePages		Show tasks in calendar
+Every year	EventEditor		Every year
+Urgent	TaskEditor		Urgent
+End time	EventEditor		End time
+Fri	Format		Fri
+Default task list	MobilePages		Default task list
+Sync every	MobilePages		Sync every
+E-mail addresses, separated by commas. Google and CalDAV servers that schedule (iCloud, Nextcloud, Fastmail) send the invitations.	EventEditor		E-mail addresses, separated by commas. Google and CalDAV servers that schedule (iCloud, Nextcloud, Fastmail) send the invitations.
+New task	MainWindow		New task
+Sync now	AccountsWindow		Sync now
+Move to calendar	MainWindow		Move to calendar
+Tomorrow	MainWindow		Tomorrow
+Replace <host> with the address of your Nextcloud server. With two-factor sign-in, use an app password.	AccountsWindow		Replace <host> with the address of your Nextcloud server. With two-factor sign-in, use an app password.
+Notifications for alerts	MobilePages		Notifications for alerts
+Event added	MobilePages		Event added
+{0, plural, one{Imported # event into \"%1\".} other{Imported # events into \"%1\".}}	App		{0, plural, one{Imported # event into \"%1\".} other{Imported # events into \"%1\".}}
+Calendar	MobilePages		Calendar
+Noon	Format		Noon
+Event	EventEditor		Event
+Move task	MonthView		Move task
+Organizer:	EventEditor		Organizer:
+airCal — Tasks	MobilePlanner		airCal — Tasks
+Sign in with Todoist	AccountsWindow		Sign in with Todoist
+Delete all events	EditScope		Delete all events
+{0, plural, one{# task due} other{# tasks due}}	MobilePlanner		{0, plural, one{# task due} other{# tasks due}}
+New list	SidebarView		New list
+About airCal	MainWindow		About airCal
+Quit	MainWindow		Quit
+OK	EventEditor		OK
+No completed tasks	MobilePlanner		No completed tasks
+Save for future events	EditScope		Save for future events
+Task lists	SidebarView		Task lists
+Delete this event	EditScope		Delete this event
+All day	MobilePlanner		All day
+Mark as completed	MainWindow		Mark as completed
+{0, plural, one{# event} other{# events}}	MobilePlanner		{0, plural, one{# event} other{# events}}
+{0, plural, one{Synced # minute ago} other{Synced # minutes ago}}	AccountsWindow		{0, plural, one{Synced # minute ago} other{Synced # minutes ago}}
+File	MainWindow		File
+Saturday	Format		Saturday
+Task lists	MobilePlanner		Task lists
+Medium	TaskEditor		Medium
+Previous (Command-Left arrow)	HeaderView		Previous (Command-Left arrow)
+Priority:	TaskEditor		Priority:
+Delete	EventEditor		Delete
+Cancelling…	AccountsWindow		Cancelling…
+Default alert	MobilePages		Default alert
+New Event	EventEditor		New Event
+Client secret:	AccountsWindow		Client secret:
+Using the OAuth client from %1.	AccountsWindow		Using the OAuth client from %1.
+Save	EventEditor		Save
+New task	TasksView		New task
+Hour	DuePicker		Hour
+airCal could not store the password.	AccountsWindow		airCal could not store the password.
+Upcoming	SidebarView		Upcoming
+March	Format		March
+Thursday	Format		Thursday
+June	Format		June
+Find it in Todoist: Settings → Integrations → Developer → API token	AccountsWindow		Find it in Todoist: Settings → Integrations → Developer → API token
+Events	MobilePages		Events
+Create a Desktop app OAuth client in Google Cloud Console with the Google Calendar API and Google Tasks API enabled (see the README).	AccountsWindow		Create a Desktop app OAuth client in Google Cloud Console with the Google Calendar API and Google Tasks API enabled (see the README).
+New Event with Details…	MobilePages		New Event with Details…
+Day	MobilePlanner		Day
+Sync now (Command-R)	HeaderView		Sync now (Command-R)
+What is coming up: events and tasks by day	SidebarView		What is coming up: events and tasks by day
+1 hour	MobilePages		1 hour
+Minute	DuePicker		Minute
+None	Format		None
+Calendars	SidebarView		Calendars
+Remove Account	MobilePages		Remove Account
+New calendar	SidebarView		New calendar
+Settings	MobilePlanner		Settings
+September	Format		September
+{0, plural, one{# day} other{# days}}	Format		{0, plural, one{# day} other{# days}}
+%1 min	Format	duration in minutes	%1 min
+airCal is busy syncing: quit airCal, and the settings come over then.	App		airCal is busy syncing: quit airCal, and the settings come over then.
+Remove account…	AccountsWindow		Remove account…
+High	TaskEditor		High
+January	Format		January
+Settings	MobilePages		Settings
+New project…	SidebarView		New project…
+Export visible events…	MainWindow		Export visible events…
+Default task list:	SettingsWindow		Default task list:
+Day starts at	MobilePages		Day starts at
+Password:	AccountsWindow		Password:
+Tasks	MobilePlanner		Tasks
+Projects and tasks	MobilePages		Projects and tasks
+Sign in to Google	AccountsWindow		Sign in to Google
+Show completed tasks	MobilePages		Show completed tasks
+Calendars and lists (click to show or hide):	AccountsWindow		Calendars and lists (click to show or hide):
+Repeat:	EventEditor		Repeat:
+There is no calendar to add this to.	MainWindow		There is no calendar to add this to.
+Delete all future events	EditScope		Delete all future events
+About airCal	MobilePlanner		About airCal
+Show or hide the sidebar (Option-Command-S)	HeaderView		Show or hide the sidebar (Option-Command-S)
+Calendars	MobilePages		Calendars
+Remove	AccountsWindow		Remove
+There is no task list you can add tasks to. Add a Todoist or Google account, or turn one on in Accounts.	MainWindow		There is no task list you can add tasks to. Add a Todoist or Google account, or turn one on in Accounts.
+Today	TasksView		Today
+Sync now	MainWindow		Sync now
+Undo %action%	MainWindow		Undo %action%
+Server:	AccountsWindow		Server:
+Completed	MobilePlanner		Completed
+Next	MainWindow		Next
+Week (Command-2)	HeaderView		Week (Command-2)
+Edit	MainWindow		Edit
+Repeat (Todoist):	TaskEditor		Repeat (Todoist):
+Todoist…	AccountsWindow		Todoist…
+Alert:	EventEditor		Alert:
+Yahoo needs an app password (Account Security → Generate app password).	AccountsWindow		Yahoo needs an app password (Account Security → Generate app password).
+\nClick to open Accounts.	HeaderView		\nClick to open Accounts.
+Cancel	TaskEditor		Cancel
+Sync Now	MobilePlanner		Sync Now
+{0, plural, one{# hour before} other{# hours before}}	Format		{0, plural, one{# hour before} other{# hours before}}
+Due %1	App		Due %1
+Due	TaskEditor		Due
+Default event length:	SettingsWindow		Default event length:
+Next month	DuePicker		Next month
+Undo	MainWindow		Undo
+Untitled	SidebarView		Untitled
+At time of event	Format		At time of event
+tasks, read-only	AccountsWindow		tasks, read-only
+Delete	TaskEditor		Delete
+airCal opens Google's sign-in page in your web browser. Allow airCal to see and edit your calendars and tasks there; airCal continues on its own afterwards.	AccountsWindow		airCal opens Google's sign-in page in your web browser. Allow airCal to see and edit your calendars and tasks there; airCal continues on its own afterwards.
+Dec	Short month		Dec
+Labels:	TaskEditor		Labels:
+Yesterday	Format		Yesterday
+None	MobilePages		None
+Default event length	MobilePages		Default event length
+Sun	Format		Sun
+Month	HeaderView		Month
+New event (Command-N)	HeaderView		New event (Command-N)
+Join	EventEditor		Join
+Move event	MainWindow		Move event
+Month	MobilePlanner		Month
+Sign in to Todoist in your web browser, or connect with your personal API token.	AccountsWindow		Sign in to Todoist in your web browser, or connect with your personal API token.
+this task	TaskEditor		this task
+Monday	Format		Monday
+Today	MobilePlanner		Today
+Duplicate event	MainWindow		Duplicate event
+Sign In Again…	MobilePages		Sign In Again…
+Google…	AccountsWindow		Google…
+Time zone:	EventEditor		Time zone:
+read-only	AccountsWindow		read-only
+Account added	MainWindow		Account added
+Events imported	App		Events imported
+Set time	DuePicker		Set time
+Add CalDAV account	AccountsWindow		Add CalDAV account
++%1 more	DayWeekView		+%1 more
+Mar	Short month		Mar
+Notes:	TaskEditor		Notes:
+Connecting to %1…	AccountsWindow		Connecting to %1…
+Sign in to CalDAV	AccountsWindow		Sign in to CalDAV
+Ends	EventEditor		Ends
+Next (Command-Right arrow)	HeaderView		Next (Command-Right arrow)
+Add account	AccountsWindow		Add account
+account turned off	MobilePages		account turned off
+New Task with Details…	MobilePages		New Task with Details…
+December	Format		December
+Monday	SettingsWindow		Monday
+Month	MainWindow		Month
+Reopen task	MainWindow		Reopen task
+Sync and alerts	MobilePages		Sync and alerts
+This is a repeating event.	EditScope		This is a repeating event.
+Sunday	MobilePages		Sunday
+Jun	Short month		Jun
+Show only this	SidebarView		Show only this
+Open	MobilePlanner		Open
+Due	MainWindow		Due
+All lists	MobilePlanner		All lists
+Today · %1	TasksView		Today · %1
+Client ID:	AccountsWindow		Client ID:
+Could not write %1: %2	AccountsWindow		Could not write %1: %2
+Connect	AccountsWindow		Connect
+Calendar	MobilePlanner		Calendar
+airCal: Export events	MainWindow		airCal: Export events
+Delete	MainWindow		Delete
+This list is read-only	TaskEditor		This list is read-only
+API token:	AccountsWindow		API token:
+Remove the account \"%1\"?\n\nIts calendars, events and tasks are removed from airCal. Nothing is deleted on the server.	AccountsWindow		Remove the account \"%1\"?\n\nIts calendars, events and tasks are removed from airCal. Nothing is deleted on the server.
+airCal — %1	MainWindow		airCal — %1
+Display	MobilePages		Display
+airCal: Import calendar file	MainWindow		airCal: Import calendar file
+Week starts on:	SettingsWindow		Week starts on:
+This calendar is read-only	EventEditor		This calendar is read-only
+Local (	EventEditor		Local (
+Go to today (Command-T)	HeaderView		Go to today (Command-T)
+February	Format		February
+Calendars and lists	MobilePages		Calendars and lists
+Jul	Short month		Jul
+Delete %1?	EventEditor		Delete %1?
+Today	HeaderView		Today
+New	MobilePages		New
+Remove account	AccountsWindow		Remove account
+Calendars and to-dos for air/OS, with Google Calendar, Google Tasks, CalDAV and Todoist.	App		Calendars and to-dos for air/OS, with Google Calendar, Google Tasks, CalDAV and Todoist.
+Previous month	DuePicker		Previous month
+%1 — nothing scheduled	MobilePlanner		%1 — nothing scheduled
+Calendar:	EventEditor		Calendar:
+Cut	MainWindow		Cut
+December	HeaderView		December
+Accounts	AccountsWindow		Accounts
+airCal — %1	MobilePlanner		airCal — %1
+No completed tasks	TasksView		No completed tasks
+Every month	EventEditor		Every month
+Waiting for you to sign in in your web browser…	AccountsWindow		Waiting for you to sign in in your web browser…
+Notifications for alerts	SettingsWindow		Notifications for alerts
+Tasks	TasksView		Tasks
+New calendar…	SidebarView		New calendar…
+Event (read-only)	EventEditor		Event (read-only)
+Copy	MainWindow		Copy
+Examples:	MobilePages		Examples:
+Go to today	MainWindow		Go to today
+Notes:	EventEditor		Notes:
+Redo %action%	MainWindow		Redo %action%
+Edit…	MainWindow		Edit…
+Tasks	SidebarView		Tasks
+Next week	MainWindow		Next week
+24-hour time	SettingsWindow		24-hour time
+Add Todoist account…	MainWindow		Add Todoist account…
+OK	TaskEditor		OK
+Today	MainWindow		Today
+Show all	SidebarView		Show all
+Sign in again	AccountsWindow		Sign in again
+On My Computer	AccountsWindow		On My Computer
+Enabled	AccountsWindow		Enabled
+Google Calendar and Google Tasks	MobilePages		Google Calendar and Google Tasks
+How Todoist repeats the task, for example \"every monday\", \"every 2 weeks\" or \"every workday at 9am\". Leave it empty for no repeat.	TaskEditor		How Todoist repeats the task, for example \"every monday\", \"every 2 weeks\" or \"every workday at 9am\". Leave it empty for no repeat.
+Synced %1	AccountsWindow		Synced %1
+New event	HeaderView		New event
+Nothing to do. Add a task above, or type \"todo ...\" in the sidebar.	TasksView		Nothing to do. Add a task above, or type \"todo ...\" in the sidebar.
+tasks	AccountsWindow		tasks
+Settings…	MainWindow		Settings…
+Week	HeaderView		Week
+Tasks	HeaderView		Tasks
+Tomorrow	Format		Tomorrow
+Day starts at:	SettingsWindow		Day starts at:
+Search events and tasks	MobilePlanner		Search events and tasks
+Name:	SidebarView		Name:
+Tasks	MobilePages		Tasks
+Accounts	MobilePlanner		Accounts
+Sat	Format		Sat
+Location	EventEditor		Location
+Default calendar	MobilePages		Default calendar
+Find…	MainWindow		Find…
+Cancel	SidebarView		Cancel
+{0, plural, one{# day before} other{# days before}}	Format		{0, plural, one{# day before} other{# days before}}
+Import Calendar File…	MobilePlanner		Import Calendar File…
+Default calendar:	SettingsWindow		Default calendar:
+Invitees:	EventEditor		Invitees:
+Priority 3	TaskEditor		Priority 3
+Mon	Format		Mon
+Next	DateNavigator		Next
+List	MobilePlanner		List
+Refresh all calendars	MainWindow		Refresh all calendars
+Sunday	Format		Sunday
+Search	HeaderView		Search
+Paste	MainWindow		Paste
+No calendars or lists yet	AccountsWindow		No calendars or lists yet
+New event	MainWindow		New event
+Week	MainWindow		Week
+Tasks	MainWindow		Tasks
+Task added	MobilePages		Task added
+Show tasks in calendar	SettingsWindow		Show tasks in calendar
+Select all	MainWindow		Select all
+Enter the client ID of your Desktop app OAuth client.	AccountsWindow		Enter the client ID of your Desktop app OAuth client.
+No date	MainWindow		No date
+Sep	Short month		Sep
+Off	SidebarView		Off
+{0, plural, one{# week before} other{# weeks before}}	Format		{0, plural, one{# week before} other{# weeks before}}
+Add Todoist account	AccountsWindow		Add Todoist account
+Accounts	MobilePages		Accounts
+No open tasks	MobilePlanner		No open tasks
+Events and tasks	MobilePages		Events and tasks
+Fastmail needs an app password with CalDAV access (Settings → Privacy & Security → App passwords).	AccountsWindow		Fastmail needs an app password with CalDAV access (Settings → Privacy & Security → App passwords).
+Aug	Short month		Aug
+Start time	EventEditor		Start time
+OK	MainWindow		OK
+Custom: %1	EventEditor		Custom: %1
+Nothing scheduled	MobilePlanner		Nothing scheduled
+October	Format		October
+Previous	MainWindow		Previous
+Turned off	AccountsWindow		Turned off
+Jan	Short month		Jan
+There is no calendar to add the event to. Add an account or a calendar first.	EventEditor		There is no calendar to add the event to. Add an account or a calendar first.
+Nov	Short month		Nov
+Sign in to Todoist	AccountsWindow		Sign in to Todoist
+{0, plural, one{Synced # hour ago} other{Synced # hours ago}}	AccountsWindow		{0, plural, one{Synced # hour ago} other{Synced # hours ago}}
+Low	TaskEditor		Low
+Time	TaskEditor		Time
+URL:	EventEditor		URL:
+Add CalDAV account…	MainWindow		Add CalDAV account…
+iCloud needs an app-specific password: create one at appleid.apple.com under Sign-In and Security … App-Specific Passwords.	AccountsWindow		iCloud needs an app-specific password: create one at appleid.apple.com under Sign-In and Security … App-Specific Passwords.
+this event	EventEditor		this event
+July	Format		July
+Add Google account	AccountsWindow		Add Google account
+Priority 2	TaskEditor		Priority 2
+Sync every:	SettingsWindow		Sync every:
+Cancel	AccountsWindow		Cancel
+CalDAV…	AccountsWindow		CalDAV…
+Calendar	MainWindow		Calendar
+List:	TaskEditor		List:
+Syncing %1…	MainWindow		Syncing %1…
+Use for new events	SidebarView		Use for new events
+Choose time…	TaskEditor		Choose time…
+New task list…	SidebarView		New task list…
+Import calendar file…	MainWindow		Import calendar file…
+Add a task	TasksView		Add a task
+Day	HeaderView		Day
+New task (Shift-Command-N)	HeaderView		New task (Shift-Command-N)
+Duplicate	MainWindow		Duplicate
+Not synced yet	AccountsWindow		Not synced yet
+Type naturally: \"Lunch with Sam tomorrow at noon\", \"todo Pay rent Friday !!\"	SidebarView		Type naturally: \"Lunch with Sam tomorrow at noon\", \"todo Pay rent Friday !!\"
+Overdue · %1	SidebarView		Overdue · %1
+Feb	Short month		Feb
+New event or task…	SidebarView		New event or task…
+May	Short month		May
+November	Format		November
+Every 2 weeks	EventEditor		Every 2 weeks
+Add a task to a list — e.g. \"Call Sam tomorrow 3pm !!\"	TasksView		Add a task to a list — e.g. \"Call Sam tomorrow 3pm !!\"
+Due time	DuePicker		Due time
+Paste your Todoist API token first.	AccountsWindow		Paste your Todoist API token first.
+Sign in with Google	AccountsWindow		Sign in with Google
+There is no calendar you can add events to. Add an account or turn one on in Accounts.	MainWindow		There is no calendar you can add events to. Add an account or turn one on in Accounts.
+August	Format		August

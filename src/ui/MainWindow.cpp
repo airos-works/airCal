@@ -34,6 +34,12 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "MainWindow"
+
+
 using namespace aircal;
 
 enum {
@@ -195,48 +201,48 @@ void
 MainWindow::BuildMenus(BMenuBar* bar)
 {
 	BMenu* app = new BMenu("airCal");
-	app->AddItem(new BMenuItem("About airCal", new BMessage(B_ABOUT_REQUESTED)));
+	app->AddItem(new BMenuItem(B_TRANSLATE("About airCal"), new BMessage(B_ABOUT_REQUESTED)));
 	app->AddSeparatorItem();
-	app->AddItem(new BMenuItem("Settings…", new BMessage(kMsgShowSettings), ','));
-	app->AddItem(new BMenuItem("Accounts…", new BMessage(kMsgShowAccounts)));
+	app->AddItem(new BMenuItem(B_TRANSLATE("Settings…"), new BMessage(kMsgShowSettings), ','));
+	app->AddItem(new BMenuItem(B_TRANSLATE("Accounts…"), new BMessage(kMsgShowAccounts)));
 	app->AddSeparatorItem();
-	app->AddItem(new BMenuItem("Quit", new BMessage(B_QUIT_REQUESTED), 'Q'));
+	app->AddItem(new BMenuItem(B_TRANSLATE("Quit"), new BMessage(B_QUIT_REQUESTED), 'Q'));
 	bar->AddItem(app);
 
-	BMenu* file = new BMenu("File");
-	file->AddItem(new BMenuItem("New event", new BMessage(kMsgNewEvent), 'N'));
-	file->AddItem(new BMenuItem("New task", new BMessage(kMsgNewTask), 'N',
+	BMenu* file = new BMenu(B_TRANSLATE("File"));
+	file->AddItem(new BMenuItem(B_TRANSLATE("New event"), new BMessage(kMsgNewEvent), 'N'));
+	file->AddItem(new BMenuItem(B_TRANSLATE("New task"), new BMessage(kMsgNewTask), 'N',
 		B_SHIFT_KEY));
-	file->AddItem(new BMenuItem("Quick entry", new BMessage(kMsgFocusEntry), 'K'));
+	file->AddItem(new BMenuItem(B_TRANSLATE("Quick entry"), new BMessage(kMsgFocusEntry), 'K'));
 	file->AddSeparatorItem();
-	file->AddItem(new BMenuItem("Import calendar file…", new BMessage(kMsgImport),
+	file->AddItem(new BMenuItem(B_TRANSLATE("Import calendar file…"), new BMessage(kMsgImport),
 		'O'));
-	file->AddItem(new BMenuItem("Export visible events…", new BMessage(kMsgExport),
+	file->AddItem(new BMenuItem(B_TRANSLATE("Export visible events…"), new BMessage(kMsgExport),
 		'E', B_SHIFT_KEY));
 	bar->AddItem(file);
 
-	BMenu* edit = new BMenu("Edit");
-	fUndoItem = new BMenuItem("Undo", new BMessage(kMsgUndo), 'Z');
-	fRedoItem = new BMenuItem("Redo", new BMessage(kMsgRedo), 'Z', B_SHIFT_KEY);
+	BMenu* edit = new BMenu(B_TRANSLATE("Edit"));
+	fUndoItem = new BMenuItem(B_TRANSLATE("Undo"), new BMessage(kMsgUndo), 'Z');
+	fRedoItem = new BMenuItem(B_TRANSLATE("Redo"), new BMessage(kMsgRedo), 'Z', B_SHIFT_KEY);
 	edit->AddItem(fUndoItem);
 	edit->AddItem(fRedoItem);
 	edit->AddSeparatorItem();
-	edit->AddItem(new BMenuItem("Cut", new BMessage(B_CUT), 'X'));
-	edit->AddItem(new BMenuItem("Copy", new BMessage(B_COPY), 'C'));
-	edit->AddItem(new BMenuItem("Paste", new BMessage(B_PASTE), 'V'));
-	edit->AddItem(new BMenuItem("Select all", new BMessage(B_SELECT_ALL), 'A'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Cut"), new BMessage(B_CUT), 'X'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Copy"), new BMessage(B_COPY), 'C'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Paste"), new BMessage(B_PASTE), 'V'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Select all"), new BMessage(B_SELECT_ALL), 'A'));
 	edit->AddSeparatorItem();
-	edit->AddItem(new BMenuItem("Edit selection", new BMessage(kMsgEditSelection),
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Edit selection"), new BMessage(kMsgEditSelection),
 		B_ENTER));
-	edit->AddItem(new BMenuItem("Duplicate", new BMessage(kMsgDuplicateEvent), 'D'));
-	edit->AddItem(new BMenuItem("Delete", new BMessage(kMsgDeleteSelection),
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Duplicate"), new BMessage(kMsgDuplicateEvent), 'D'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Delete"), new BMessage(kMsgDeleteSelection),
 		B_DELETE));
 	edit->AddSeparatorItem();
-	edit->AddItem(new BMenuItem("Find…", new BMessage(kMsgFocusSearch), 'F'));
+	edit->AddItem(new BMenuItem(B_TRANSLATE("Find…"), new BMessage(kMsgFocusSearch), 'F'));
 	bar->AddItem(edit);
 
-	BMenu* view = new BMenu("View");
-	const char* names[] = {"Day", "Week", "Month", "Year", "Tasks"};
+	BMenu* view = new BMenu(B_TRANSLATE("View"));
+	const char* names[] = {B_TRANSLATE("Day"), B_TRANSLATE("Week"), B_TRANSLATE("Month"), B_TRANSLATE("Year"), B_TRANSLATE("Tasks")};
 	const char* modes[] = {"day", "week", "month", "year", "tasks"};
 	for (int i = 0; i < 5; i++) {
 		BMessage* message = new BMessage(kMsgSetView);
@@ -245,33 +251,33 @@ MainWindow::BuildMenus(BMenuBar* bar)
 		view->AddItem(fViewItems[i]);
 	}
 	view->AddSeparatorItem();
-	view->AddItem(new BMenuItem("Go to today", new BMessage(kMsgGoToday), 'T'));
-	view->AddItem(new BMenuItem("Next", new BMessage(kMsgGoNext), B_RIGHT_ARROW));
-	view->AddItem(new BMenuItem("Previous", new BMessage(kMsgGoPrevious),
+	view->AddItem(new BMenuItem(B_TRANSLATE("Go to today"), new BMessage(kMsgGoToday), 'T'));
+	view->AddItem(new BMenuItem(B_TRANSLATE("Next"), new BMessage(kMsgGoNext), B_RIGHT_ARROW));
+	view->AddItem(new BMenuItem(B_TRANSLATE("Previous"), new BMessage(kMsgGoPrevious),
 		B_LEFT_ARROW));
 	view->AddSeparatorItem();
-	fShowSidebarItem = new BMenuItem("Show sidebar", new BMessage(kMsgToggleSidebar),
+	fShowSidebarItem = new BMenuItem(B_TRANSLATE("Show sidebar"), new BMessage(kMsgToggleSidebar),
 		'S', B_OPTION_KEY);
 	view->AddItem(fShowSidebarItem);
-	fShowCompletedItem = new BMenuItem("Show completed tasks",
+	fShowCompletedItem = new BMenuItem(B_TRANSLATE("Show completed tasks"),
 		new BMessage(kMsgShowCompleted));
 	view->AddItem(fShowCompletedItem);
 	bar->AddItem(view);
 
-	BMenu* calendar = new BMenu("Calendar");
-	calendar->AddItem(new BMenuItem("Sync now", new BMessage(kMsgSyncNow), 'R'));
+	BMenu* calendar = new BMenu(B_TRANSLATE("Calendar"));
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Sync now"), new BMessage(kMsgSyncNow), 'R'));
 	BMessage* full = new BMessage(kMsgSyncNow);
 	full->AddBool("full", true);
-	calendar->AddItem(new BMenuItem("Refresh all calendars", full, 'R',
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Refresh all calendars"), full, 'R',
 		B_SHIFT_KEY));
 	calendar->AddSeparatorItem();
-	calendar->AddItem(new BMenuItem("Add Google account…",
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Add Google account…"),
 		new BMessage('adgo')));
-	calendar->AddItem(new BMenuItem("Add CalDAV account…",
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Add CalDAV account…"),
 		new BMessage('adcd')));
-	calendar->AddItem(new BMenuItem("Add Todoist account…",
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Add Todoist account…"),
 		new BMessage('adtd')));
-	calendar->AddItem(new BMenuItem("Accounts…", new BMessage(kMsgShowAccounts)));
+	calendar->AddItem(new BMenuItem(B_TRANSLATE("Accounts…"), new BMessage(kMsgShowAccounts)));
 	bar->AddItem(calendar);
 }
 
@@ -295,11 +301,13 @@ MainWindow::MenusBeginning()
 			name[0] += 'a' - 'A';
 		return name;
 	};
-	fUndoItem->SetLabel(text || !undo.CanUndo() ? "Undo"
-		: ("Undo " + lower(undo.UndoName())).c_str());
+	fUndoItem->SetLabel(text || !undo.CanUndo() ? B_TRANSLATE("Undo")
+		: BString(B_TRANSLATE("Undo %action%")).ReplaceFirst("%action%",
+			lower(undo.UndoName()).c_str()).String());
 	fUndoItem->SetEnabled(text || undo.CanUndo());
-	fRedoItem->SetLabel(text || !undo.CanRedo() ? "Redo"
-		: ("Redo " + lower(undo.RedoName())).c_str());
+	fRedoItem->SetLabel(text || !undo.CanRedo() ? B_TRANSLATE("Redo")
+		: BString(B_TRANSLATE("Redo %action%")).ReplaceFirst("%action%",
+			lower(undo.RedoName()).c_str()).String());
 	fRedoItem->SetEnabled(!text && undo.CanRedo());
 	fShowSidebarItem->SetMarked(!fSidebarHidden);
 	const char* modes[] = {"day", "week", "month", "year", "tasks"};
@@ -374,7 +382,8 @@ MainWindow::UpdateHeader()
 	CurrentView()->Title(bold, light);
 	fHeader->SetTitle(bold, light);
 	if (!fMobile)
-		SetTitle(("airCal — " + bold + (light.empty() ? "" : " " + light)).c_str());
+		SetTitle(Format::Fill(B_TRANSLATE("airCal — %1"),
+			{bold + (light.empty() ? "" : " " + light)}).c_str());
 }
 
 
@@ -453,9 +462,9 @@ MainWindow::NewEventAt(Instant start, Instant end, bool allDay, const Date& date
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
 		Calendar* calendar = store.DefaultCalendar(false);
 		if (calendar == nullptr) {
-			BAlert* alert = new BAlert("airCal", "There is no calendar you can "
-				"add events to. Add an account or turn one on in Accounts.",
-				"OK");
+			BAlert* alert = new BAlert("airCal", B_TRANSLATE("There is no calendar you can "
+				"add events to. Add an account or turn one on in Accounts."),
+				B_TRANSLATE("OK"));
 			alert->Go(nullptr);
 			return;
 		}
@@ -489,9 +498,9 @@ MainWindow::NewTask(const Date* due, BPoint screenPoint, const std::string& list
 		if (!listId.empty() && (list == nullptr || !list->tasks || list->readOnly))
 			return;
 		if (list == nullptr) {
-			BAlert* alert = new BAlert("airCal", "There is no task list you can "
+			BAlert* alert = new BAlert("airCal", B_TRANSLATE("There is no task list you can "
 				"add tasks to. Add a Todoist or Google account, or turn one on in "
-				"Accounts.", "OK");
+				"Accounts."), B_TRANSLATE("OK"));
 			alert->Go(nullptr);
 			return;
 		}
@@ -519,7 +528,7 @@ MainWindow::ToggleTask(const std::string& taskId, bool completed)
 		if (list != nullptr && list->readOnly)
 			return;
 		calendar = task->calendarId;
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), completed ? "Complete task" : "Reopen task");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), completed ? B_TRANSLATE("Complete task") : B_TRANSLATE("Reopen task"));
 		store.SetTaskCompleted(taskId, completed);
 	}
 	TheApp()->RequestPush(calendar);
@@ -545,7 +554,7 @@ MainWindow::MoveEvent(const DisplayEvent& event, Instant start, Instant end,
 			return;
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Move event");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Move event"));
 		MoveOccurrence(store, ref, start, end, allDay, date, days, scope);
 	}
 	TheApp()->RequestPush(event.calendarId);
@@ -570,7 +579,7 @@ MainWindow::DeleteEvent(const DisplayEvent& event)
 			return;
 	}
 	{
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete event");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Delete event"));
 		DeleteOccurrence(store, ref, scope);
 	}
 	fSelection = Selection();
@@ -596,7 +605,7 @@ MainWindow::DeleteSelection()
 			calendar = task->calendarId;
 		}
 		{
-			aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Delete task");
+			aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Delete task"));
 			store.DeleteTask(fSelection.taskId);
 		}
 		fSelection = Selection();
@@ -629,10 +638,10 @@ MainWindow::ShowEventMenu(const DisplayEvent& event, BPoint screenPoint)
 {
 	SelectEvent(event);
 	BPopUpMenu* menu = new BPopUpMenu("event", false, false);
-	menu->AddItem(new BMenuItem("Edit…", new BMessage(kMsgContextEdit)));
-	menu->AddItem(new BMenuItem("Duplicate", new BMessage(kMsgContextDuplicate)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Edit…"), new BMessage(kMsgContextEdit)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Duplicate"), new BMessage(kMsgContextDuplicate)));
 	if (!event.readOnly) {
-		BMenu* move = new BMenu("Move to calendar");
+		BMenu* move = new BMenu(B_TRANSLATE("Move to calendar"));
 		Store& store = TheApp()->Store();
 		{
 			std::lock_guard<std::recursive_mutex> lock(store.Mutex());
@@ -653,7 +662,7 @@ MainWindow::ShowEventMenu(const DisplayEvent& event, BPoint screenPoint)
 		}
 		menu->AddItem(move);
 		menu->AddSeparatorItem();
-		menu->AddItem(new BMenuItem("Delete", new BMessage(kMsgContextDelete)));
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Delete"), new BMessage(kMsgContextDelete)));
 	}
 	menu->SetTargetForItems(this);
 	for (int32 i = 0; i < menu->CountItems(); i++) {
@@ -679,12 +688,12 @@ MainWindow::ShowTaskMenu(const std::string& taskId, BPoint screenPoint)
 		completed = task->completed;
 	}
 	BPopUpMenu* menu = new BPopUpMenu("task", false, false);
-	menu->AddItem(new BMenuItem("Edit…", new BMessage(kMsgContextEdit)));
-	menu->AddItem(new BMenuItem(completed ? "Mark as not completed"
-		: "Mark as completed", new BMessage(kMsgContextComplete)));
-	menu->AddItem(new BMenuItem("Add subtask…", new BMessage(kMsgContextSubtask)));
-	BMenu* due = new BMenu("Due");
-	const char* labels[] = {"Today", "Tomorrow", "Next week", "No date"};
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Edit…"), new BMessage(kMsgContextEdit)));
+	menu->AddItem(new BMenuItem(completed ? B_TRANSLATE("Mark as not completed")
+		: B_TRANSLATE("Mark as completed"), new BMessage(kMsgContextComplete)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Add subtask…"), new BMessage(kMsgContextSubtask)));
+	BMenu* due = new BMenu(B_TRANSLATE("Due"));
+	const char* labels[] = {B_TRANSLATE("Today"), B_TRANSLATE("Tomorrow"), B_TRANSLATE("Next week"), B_TRANSLATE("No date")};
 	for (int i = 0; i < 4; i++) {
 		BMessage* message = new BMessage(kMsgContextDue);
 		message->AddInt32("which", i);
@@ -693,7 +702,7 @@ MainWindow::ShowTaskMenu(const std::string& taskId, BPoint screenPoint)
 	due->SetTargetForItems(this);
 	menu->AddItem(due);
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem("Delete", new BMessage(kMsgContextDelete)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Delete"), new BMessage(kMsgContextDelete)));
 	menu->SetTargetForItems(this);
 	menu->SetAsyncAutoDestruct(true);
 	menu->Go(screenPoint, true, true, true);
@@ -715,7 +724,7 @@ MainWindow::QuickEntry(const std::string& text)
 	std::string madeId;
 	{
 		std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), result.isTask ? "New task" : "New event");
+		aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), result.isTask ? B_TRANSLATE("New task") : B_TRANSLATE("New event"));
 		Calendar* target = nullptr;
 		if (!result.calendarHint.empty()) {
 			std::string hint = result.calendarHint;
@@ -738,8 +747,8 @@ MainWindow::QuickEntry(const std::string& text)
 			target = store.DefaultCalendar(result.isTask);
 		if (target == nullptr) {
 			BAlert* alert = new BAlert("airCal", result.isTask
-				? "There is no task list to add this to."
-				: "There is no calendar to add this to.", "OK");
+				? B_TRANSLATE("There is no task list to add this to.")
+				: B_TRANSLATE("There is no calendar to add this to."), B_TRANSLATE("OK"));
 			alert->Go(nullptr);
 			return "";
 		}
@@ -868,7 +877,7 @@ MainWindow::ScriptTask(BMessage* message, BMessage& reply)
 		if (task != nullptr) {
 			id = task->id;
 			calendar = task->calendarId;
-			UndoScope undo(TheApp()->Undo(), store, "Edit task");
+			UndoScope undo(TheApp()->Undo(), store, B_TRANSLATE("Edit task"));
 			bool remove = false;
 			FindFlag(message, "delete", remove);
 			if (remove) {
@@ -930,7 +939,7 @@ MainWindow::UpdateSyncStatus(BMessage* message)
 	std::string text;
 	bool failed = !fSyncErrors.empty();
 	if (fSyncRunning) {
-		text = progress.empty() ? "Syncing…" : "Syncing " + progress + "…";
+		text = progress.empty() ? B_TRANSLATE("Syncing…") : Format::Fill(B_TRANSLATE("Syncing %1…"), {progress});
 	} else if (failed) {
 		std::string name;
 		{
@@ -941,7 +950,7 @@ MainWindow::UpdateSyncStatus(BMessage* message)
 		}
 		text = (name.empty() ? "" : name + ": ") + fSyncErrors.begin()->second;
 	} else
-		text = "Synced " + Format::Time(Now());
+		text = Format::Fill(B_TRANSLATE("Synced %1"), {Format::Time(Now())});
 	fSidebar->SetStatus(text, failed && !fSyncRunning);
 	fHeader->SetSync(fSyncRunning != 0, failed, text);
 }
@@ -1138,7 +1147,7 @@ MainWindow::MessageReceived(BMessage* message)
 				std::string calendar;
 				std::string id;
 				{
-					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Duplicate event");
+					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Duplicate event"));
 					id = DuplicateEvent(TheApp()->Store(), fSelection.ref);
 				}
 				{
@@ -1187,7 +1196,7 @@ MainWindow::MessageReceived(BMessage* message)
 				std::string calendar;
 				{
 					std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Change due date");
+					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Change due date"));
 					Task* task = store.FindTask(fSelection.taskId);
 					if (task == nullptr)
 						break;
@@ -1221,7 +1230,7 @@ MainWindow::MessageReceived(BMessage* message)
 				std::string from;
 				{
 					std::lock_guard<std::recursive_mutex> lock(store.Mutex());
-					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), "Move to calendar");
+					aircal::UndoScope undo(TheApp()->Undo(), TheApp()->Store(), B_TRANSLATE("Move to calendar"));
 					Event* master = store.FindEvent(fSelection.ref.eventId);
 					if (master == nullptr || master->calendarId == target)
 						break;
@@ -1271,7 +1280,7 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgPrefsChanged:
 		{
 			if (fMobile && message->what == kMsgAccountAdded)
-				BMobileKit::ShowToast(this, "Account added");
+				BMobileKit::ShowToast(this, B_TRANSLATE("Account added"));
 			bool use24;
 			{
 				std::lock_guard<std::recursive_mutex> lock(TheApp()->Store().Mutex());
@@ -1315,7 +1324,7 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			BFilePanel* panel = new BFilePanel(B_OPEN_PANEL, &be_app_messenger,
 				nullptr, B_FILE_NODE, true, nullptr, nullptr, false, true);
-			panel->Window()->SetTitle("airCal: Import Calendar File");
+			panel->Window()->SetTitle(B_TRANSLATE("airCal: Import calendar file"));
 			panel->Show();
 			break;
 		}
@@ -1324,7 +1333,7 @@ MainWindow::MessageReceived(BMessage* message)
 			BFilePanel* panel = new BFilePanel(B_SAVE_PANEL, new BMessenger(this),
 				nullptr, 0, false, new BMessage(kMsgExportRef), nullptr, false, true);
 			panel->SetSaveText("airCal.ics");
-			panel->Window()->SetTitle("airCal: Export Events");
+			panel->Window()->SetTitle(B_TRANSLATE("airCal: Export events"));
 			panel->Show();
 			break;
 		}

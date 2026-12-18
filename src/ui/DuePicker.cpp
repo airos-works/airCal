@@ -12,6 +12,12 @@
 #include <StringView.h>
 #include <TextView.h>
 
+#include <Catalog.h>
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "DuePicker"
+
+
 namespace mk = BMobileKit;
 using namespace aircal;
 
@@ -110,14 +116,14 @@ private:
 class DesktopDatePicker : public DuePicker {
 public:
 	DesktopDatePicker(BWindow* owner, const Date& date, int weekStart, uint32 reply)
-		: DuePicker(owner, "Due date", reply), fWeekStart(weekStart)
+		: DuePicker(owner, B_TRANSLATE("Due date"), reply), fWeekStart(weekStart)
 	{
 		fMonth = new BStringView("month", "");
 		fMonth->SetAlignment(B_ALIGN_CENTER);
 		auto* previous = new BButton("previous", "←", new BMessage(kPreviousMonth));
 		auto* next = new BButton("next", "→", new BMessage(kNextMonth));
-		previous->SetToolTip("Previous month");
-		next->SetToolTip("Next month");
+		previous->SetToolTip(B_TRANSLATE("Previous month"));
+		next->SetToolTip(B_TRANSLATE("Next month"));
 		// Leave room for the longest month name when browsing in a fixed-size dialog.
 		BSize arrowSize(ceilf(be_plain_font->Size() * 3), B_SIZE_UNSET);
 		for (auto* arrow : {previous, next}) {
@@ -141,9 +147,9 @@ public:
 			grid.Add(fDays[i], i % 7, i / 7 + 1);
 		}
 		layout.AddGroup(B_HORIZONTAL)
-			.Add(new BButton("today", "Today", new BMessage(kToday)))
+			.Add(new BButton("today", B_TRANSLATE("Today"), new BMessage(kToday)))
 			.AddGlue()
-			.Add(new BButton("cancel", "Cancel", new BMessage(B_QUIT_REQUESTED)));
+			.Add(new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(B_QUIT_REQUESTED)));
 		ShowMonth(date);
 	}
 
@@ -194,13 +200,13 @@ private:
 class DesktopTimePicker : public DuePicker {
 public:
 	DesktopTimePicker(BWindow* owner, int hour, int minute, uint32 reply)
-		: DuePicker(owner, "Due time", reply)
+		: DuePicker(owner, B_TRANSLATE("Due time"), reply)
 	{
 		bool use24Hour = Format::Use24Hour();
-		fHours = new BSpinner("hours", "Hour", NULL);
+		fHours = new BSpinner("hours", B_TRANSLATE("Hour"), NULL);
 		fHours->SetRange(use24Hour ? 0 : 1, use24Hour ? 23 : 12);
 		fHours->SetValue(use24Hour ? hour : (hour + 11) % 12 + 1);
-		fMinutes = new BSpinner("minutes", "Minute", NULL);
+		fMinutes = new BSpinner("minutes", B_TRANSLATE("Minute"), NULL);
 		fMinutes->SetRange(0, 59);
 		fMinutes->SetValue(minute);
 
@@ -215,9 +221,9 @@ public:
 			menu->ItemAt(hour >= 12 ? 1 : 0)->SetMarked(true);
 			fields.Add(new BMenuField("period", NULL, menu));
 		}
-		auto* done = new BButton("done", "Set time", new BMessage(kPick));
+		auto* done = new BButton("done", B_TRANSLATE("Set time"), new BMessage(kPick));
 		layout.AddGroup(B_HORIZONTAL).AddGlue()
-			.Add(new BButton("cancel", "Cancel", new BMessage(B_QUIT_REQUESTED)))
+			.Add(new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(B_QUIT_REQUESTED)))
 			.Add(done);
 		SetDefaultButton(done);
 		fHours->MakeFocus();
@@ -258,9 +264,9 @@ public:
 			.Add(page)
 			.AddGroup(B_HORIZONTAL)
 				.SetInsets(B_USE_SMALL_SPACING)
-				.Add(new BButton("today", "Today", new BMessage(kToday)))
+				.Add(new BButton("today", B_TRANSLATE("Today"), new BMessage(kToday)))
 				.AddGlue()
-				.Add(new BButton("cancel", "Cancel", new BMessage(B_QUIT_REQUESTED)));
+				.Add(new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(B_QUIT_REQUESTED)));
 		page->FindView("dates")->MakeFocus();
 	}
 
@@ -325,8 +331,8 @@ public:
 		BLayoutBuilder::Group<> sheet(this, B_VERTICAL, B_USE_SMALL_SPACING);
 		sheet.SetInsets(B_USE_WINDOW_SPACING)
 			.AddGrid(B_USE_SMALL_SPACING, B_USE_SMALL_SPACING)
-				.Add(new BStringView(NULL, "Hour"), 0, 0)
-				.Add(new BStringView(NULL, "Minute"), 1, 0)
+				.Add(new BStringView(NULL, B_TRANSLATE("Hour")), 0, 0)
+				.Add(new BStringView(NULL, B_TRANSLATE("Minute")), 1, 0)
 				.Add(hours, 0, 1).Add(minutes, 1, 1)
 			.End();
 		if (!f24Hour) {
@@ -336,9 +342,9 @@ public:
 			fPeriod->Select(hour >= 12 ? 1 : 0);
 			sheet.Add(fPeriod);
 		}
-		auto* done = new BButton("done", "Set time", new BMessage(kPick));
+		auto* done = new BButton("done", B_TRANSLATE("Set time"), new BMessage(kPick));
 		sheet.AddGroup(B_HORIZONTAL).AddGlue()
-			.Add(new BButton("cancel", "Cancel", new BMessage(B_QUIT_REQUESTED)))
+			.Add(new BButton("cancel", B_TRANSLATE("Cancel"), new BMessage(B_QUIT_REQUESTED)))
 			.Add(done);
 		SetDefaultButton(done);
 		fHours->Select(f24Hour ? hour : (hour + 11) % 12);

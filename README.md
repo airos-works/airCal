@@ -131,6 +131,17 @@ Cross-compiling on Linux with an air/OS SDK (the build server's layout):
     tools/build-cross.sh x86_64      # or arm64
     make check-host                  # core tests on Linux (needs ICU dev files)
 
+### Translating
+
+Every string the desktop and mobile UI shows goes through `B_TRANSLATE`.
+`locales/en.catkeys` lists them: copy it to `locales/<language>.catkeys` (for
+example `de.catkeys`), put each translation in the last column, then run
+`make catalogs` on air/OS and install `build-haiku/catalogs/<language>.catalog`
+in `data/locale/catalogs/x-vnd.airos-airCal/`. Numbered placeholders (`%1`)
+may move within a sentence; `{0, plural, ...}` strings follow ICU plural rules.
+After changing UI strings, refresh the template with `make catkeys` on air/OS.
+The quick-entry parser reads English only.
+
 ## Testing without real accounts
 
 - `tools/fake-cloud.py` is a faithful stand-in for Google (OAuth, Calendar v3,
